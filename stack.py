@@ -73,6 +73,7 @@ def render(out, skills):
     tstack = ROOT / "upstream/tstack"
     shutil.copy2(tstack / "LICENSE", out / "LICENSE.tstack")
     shutil.copy2(ROOT / "adapters/t3.md", out / "T3.md")
+    shutil.copy2(ROOT / "adapters/models.py", out / "models.py")
     for name, pack in skills.items():
         dest = out / "skills" / name
         if pack == "tstack":
@@ -96,7 +97,7 @@ def build():
         pins = sources()
         for name in ("pstack", "tstack"):
             digest.update(pins[name]["tree"].encode())
-        for path in (ROOT / "adapters/t3.md", Path(__file__)):
+        for path in (ROOT / "adapters/t3.md", ROOT / "adapters/models.py", Path(__file__)):
             digest.update(path.read_bytes())
         bundle = builds / digest.hexdigest()[:16]
         if bundle.exists():

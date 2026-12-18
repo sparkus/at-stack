@@ -1,0 +1,29 @@
+name: Review upstream changes
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Compare the pinned sources
+        run: python3 maintenance.py upstream-review
+      - name: Publish summary
+        if: always() && hashFiles('upstream-review/review.md') != ''
+        run: cat upstream-review/review.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: upstream-review
+          path: upstream-review/
+          if-no-files-found: error
+          retention-days: 14

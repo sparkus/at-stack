@@ -8,6 +8,10 @@ Run `python3 stack.py updates`. Compare the revisions in [sources.json](sources.
 
 ## Refresh an upstream snapshot
 
+Run `python3 maintenance.py .local/review-1` with a new output directory or download the `upstream-review` artifact from a successful scheduled run. Inspect `review.md` and any `t3code-paths.txt`. Review the full `snapshots.patch` if present, including scripts, file modes and licenses. Run `git apply --check <patch>` on a clean branch, then `git apply <patch>` and continue at step 4. Review T3 separately and update its comparison revision after checking the adapter.
+
+For a manual refresh without a patch, follow all five steps.
+
 1. Clone the author's repository into a temporary directory. Verify the full commit ID with `git rev-parse HEAD`. Review the diff, including scripts, file modes and licenses.
 2. Export the selected tree with `git archive HEAD:pstack` for cursor/plugins or `git archive HEAD` for tstack. Extract into an empty staging directory. Check for unexpected symlinks or executable files before replacing the matching directory under `upstream/`. Keep removed files out of the new snapshot.
 3. Record the commit and the tree from `git rev-parse HEAD:pstack` or `git rev-parse 'HEAD^{tree}'` in `sources.json`. A T3 review only updates the comparison commit and any necessary adapter guidance.
@@ -16,6 +20,6 @@ Run `python3 stack.py updates`. Compare the revisions in [sources.json](sources.
 
 ## Verify the adapter
 
-In a fresh T3 project, ask for a read-only investigation, a local bug fix with a failing reproduction, and a handoff to a named tstack skill. Check the selected playbook, evidence and stopping point against the source. Use a disposable repository and explicit authorization for any PR or merge tests. Never claim a live run from a passing bundle test.
+Run the [disposable workflow trial](TRIALS.md). Check the selected playbook, evidence and stopping point against the source. Use a disposable repository and explicit authorization for any PR or merge tests. Never claim a live run from a passing bundle test.
 
 Keep T3 translations in `adapters/t3.md`. Leave author snapshots intact. Include a regression test and a removal condition for any new workaround.

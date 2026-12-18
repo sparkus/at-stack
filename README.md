@@ -4,7 +4,7 @@
 
 @stack brings [Lauren Tan’s pstack](https://github.com/cursor/plugins/tree/main/pstack) and [Theo Browne’s tstack](https://github.com/t3dotgg/tstack) into a single project. Pick a skill by name. Keep the author’s method and use T3 Code to run it.
 
-This is an independent, early preview. The build and project links have automated tests. Live agent behavior across providers still needs validation.
+This is an independent preview. A single-thread T3 trial verified a read-only investigation, a failing regression test and a local takeover in Codex. Cross-provider execution and live PR delivery still need validation. [Repeat the trial](TRIALS.md) to check your own installation.
 
 ## Try it
 
@@ -65,7 +65,23 @@ Read the [pstack guide](upstream/pstack/docs/guide/README.md) and [tstack catalo
 
 The first principle is to trust upstream. Document any behavioral departure with the source instruction, the platform limitation or evidence, and a test that shows when the workaround can be removed.
 
+## Choose models
+
+The [selector](adapters/models.py) reads the nine role defaults directly from Lauren’s setup-pstack skill. The [T3 adapter](adapters/t3.md) tells the agent to supply the live provider catalog on standard input. No provider settings change during installation. Theo’s workflows retain their own model instructions.
+
+Use setup-pstack for guided selection or create a private `~/.config/at-stack/roles.json` file. For example, to inherit the active chat model for bug fixes and apply the medium budget to upstream slugs, use
+
+```json
+{"budget": "medium", "roles": {"bug-fix": ["inherit-parent"]}}
+```
+
+For an explicit provider, use a list of T3 targets with `providerInstanceId`, `model` and `options` copied from your live catalog. Those options are final. The budget adjusts only upstream-style slugs. Keep private settings outside the repository.
+
+Run `python3 adapters/models.py --role 'arena runners'` from the checkout or `python3 models.py --role 'arena runners'` from a built bundle. Pass the JSON result of `orchestrator_capabilities` on stdin. The result gives proposed targets and notes. An empty target means inherit. A nonzero exit means the role needs attention. Check for omitted catalog entries before concluding a model is unavailable. This command does not launch agents.
+
 ## Maintenance
+
+[Review upstream changes](https://github.com/sparkus/at-stack/actions/workflows/upstream.yml) runs daily at 11:17 UTC and on manual dispatch. It prepares a review summary, a candidate patch when either skill tree changes, and a list of changed T3 files when applicable. It never applies changes or updates installed links.
 
 [The source manifest](sources.json) records exact upstream commits and Git tree IDs. The T3 revision is a comparison point for reviewing platform changes. Run `python3 stack.py updates` to check all three repository heads without replacing any files. A change to cursor/plugins can be outside pstack. See [the maintenance guide](CONTRIBUTING.md) before updating a pin.
 
