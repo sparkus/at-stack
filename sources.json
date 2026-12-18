@@ -1,0 +1,18 @@
+{
+  "pstack": {
+    "repository": "https://github.com/cursor/plugins.git",
+    "path": "pstack",
+    "commit": "6ddd43568b1b1629fa4a51a7e834324e8fae88eb",
+    "tree": "defc4895e1ba72b7192d051a9560ee9d0c6ad363"
+  },
+  "tstack": {
+    "repository": "https://github.com/t3dotgg/tstack.git",
+    "path": "",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "tree": "639eaa6faa98cb2196a4c3ebfb7caffeb9350594"
+  },
+  "t3code": {
+    "repository": "https://github.com/pingdotgg/t3code.git",
+    "commit": "1c67b28eb443c35d5b57e58cd2e67b2cbf3a2217"
+  }
+}
