@@ -23,7 +23,7 @@ The original watcher is bundled for reference. T3 owns PR waits. The original gu
 | `how` | Translated | agents |
 | `in-your-own-words` | Unchanged | Portable |
 | `interrogate` | Optimized | agents, models, worktrees |
-| `ketchup` | Optimized | visuals, history |
+| `ketchup` | Optimized | models, visuals, history |
 | `ketchup-video` | Unchanged | visuals |
 | `maintain-formal-verification-skill` | Unchanged | skills |
 | `maintain-verification-skill` | Translated | skills, surface |
@@ -76,9 +76,9 @@ The original watcher is bundled for reference. T3 owns PR waits. The original gu
 | File | Decision | T3 capabilities |
 | --- | --- | --- |
 | `authoring-a-skill` | Translated | skills |
-| `autonomous-run` | Optimized | schedules, pr |
-| `autopilot-full` | Optimized | agents, worktrees, pr, ci, surface, schedules |
-| `autopilot-stack` | Optimized | agents, pr, schedules |
+| `autonomous-run` | Optimized | models, schedules, pr |
+| `autopilot-full` | Optimized | agents, models, worktrees, pr, ci, surface, schedules |
+| `autopilot-stack` | Optimized | agents, models, pr, schedules |
 | `babysit` | Optimized | pr, ci |
 | `bug-fix` | Translated | models, agents, surface |
 | `eval` | Optimized | agents, models, history |
@@ -89,13 +89,13 @@ The original watcher is bundled for reference. T3 owns PR waits. The original gu
 | `opening-a-pr` | Optimized | pr, worktrees |
 | `pause-safely` | Optimized | agents, schedules, pr |
 | `perf-issue` | Translated | models, agents, surface |
-| `prototype` | Optimized | surface, visuals |
+| `prototype` | Optimized | models, surface, visuals |
 | `refactoring` | Translated | models, agents, surface |
 | `runtime-forensics` | Translated | surface, agents |
 | `session-pickup` | Optimized | history |
 | `shipping` | Optimized | pr, ci, agents, worktrees, surface |
 | `trace-forensics` | Unchanged | agents, models |
-| `visual-parity` | Translated | surface, worktrees |
+| `visual-parity` | Translated | models, surface, worktrees |
 | `worktree-cleanup` | Optimized | worktrees, history, pr |
 
 ## Persona (2)

@@ -39,7 +39,7 @@ CHECKS = {
     "agents": (r"subagent|threadagents|delegat|orchestrat|childtask",
                "Check native dispatch, child completion, cancellation and independent review."),
     "models": (r"provider|modelcatalog|modelselection|modeloption|capabilit|reasoningeffort",
-               "Compare catalog flags and option names with adapters/models.py. Resolve all nine roles."),
+               "Compare catalog flags and option names with adapters/models.py. Check ready and blocked roles with --auto."),
     "worktrees": (r"worktree|workspace(strategy|handoff)|gitmanager",
                   "Check checkout base, unpublished changes, detached trees and thread ownership."),
     "history": (r"thread(list|search|read|history|activity)|transcript|projectionmaintenance|threadsubagents",

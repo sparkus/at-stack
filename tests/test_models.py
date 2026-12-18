@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 import stack
 from adapters import models
@@ -89,7 +90,82 @@ class Routing(unittest.TestCase):
         other["models"][0]["options"][0]["values"] = []
         self.catalog["providers"].append(other)
         with self.assertRaisesRegex(models.Unavailable, "unsupported option fastMode"):
-            models.resolve(self.catalog, {}, "bug-fix")
+            models.resolve(self.catalog, {"roles": {"bug-fix": models.defaults()["bug-fix"]}}, "bug-fix")
+        result = models.resolve(self.catalog, {}, "bug-fix")
+        self.assertEqual(result["targets"][0]["options"], {"effort": "xhigh"})
+        self.assertIn("unsupported option fastMode", " ".join(result["notes"]))
+
+    def test_auto_reacts_to_catalog_without_writing_configuration(self):
+        astra = provider("d", "gpt-6.3-astra", "reasoningEffort")
+        self.catalog["providers"].append(astra)
+        self.gemini["models"].append({"id": "gemini-pro-orchestrator-neon", "options": None})
+        with tempfile.TemporaryDirectory() as home:
+            def run():
+                return json.loads(subprocess.check_output(
+                    [sys.executable, "-B", "models.py", "--auto"], cwd=stack.build(),
+                    input=json.dumps(self.catalog), text=True, env={"HOME": home}))
+
+            full = run()
+            self.assertEqual(full["blocked"], {})
+            self.assertEqual(len(full["ready"]), 11)
+            self.assertEqual(full["ready"]["orchestration"]["targets"], [{
+                "providerInstanceId": "b", "model": "gemini-pro-orchestrator-neon", "options": {}}])
+            for role in models.CODING | {"visualization"}:
+                self.assertEqual(full["ready"][role]["targets"], [{
+                    "providerInstanceId": "d", "model": "gpt-6.3-astra",
+                    "options": {"reasoningEffort": "xhigh"}}])
+            self.assertEqual(len(full["ready"]["arena runners"]["targets"]), 3)
+            astra["canRunCrossProviderChildTask"] = False
+            self.gemini["models"].pop()
+            limited = run()["ready"]
+            self.assertEqual(limited["orchestration"]["targets"][0]["model"], "gemini-4-neon")
+            self.assertEqual(limited["bug-fix"]["targets"][0]["model"], "claude-opus-5-5")
+            self.opus["canRunChildTask"] = False
+            self.assertEqual(run()["ready"]["bug-fix"]["targets"][0]["model"], "gemini-4-neon")
+            self.assertFalse((Path(home) / ".config/at-stack/roles.json").exists())
+
+    def test_single_provider_can_code_without_faking_reviews(self):
+        self.catalog["providers"] = [provider("a", models.ASTRA, "reasoningEffort")]
+        result = models.plan(self.catalog, {})
+        self.assertEqual(set(result["blocked"]), models.PANELS | {models.JUDGE})
+        self.assertEqual(result["ready"]["visualization"]["targets"][0]["model"], models.ASTRA)
+        self.assertEqual(result["ready"]["orchestration"]["targets"][0]["model"], models.ASTRA)
+        self.assertTrue(result["ready"]["orchestration"]["notes"])
+
+    def test_role_plan_and_single_role_agree_across_budgets(self):
+        self.catalog["providers"].append(provider("d", models.ASTRA, "reasoningEffort"))
+        for budget, effort in (("large", "xhigh"), ("medium", "high"), ("small", "medium")):
+            config = {"budget": budget}
+            ready = models.plan(self.catalog, config)["ready"]
+            for role, route in ready.items():
+                self.assertEqual(route, models.resolve(self.catalog, config, role))
+            self.assertEqual(ready["bug-fix"]["targets"][0]["options"]["reasoningEffort"], effort)
+
+    def test_empty_or_short_catalog_cannot_invent_routes(self):
+        self.catalog["providers"] = []
+        self.assertEqual(len(models.plan(self.catalog, {})["blocked"]), 11)
+        self.gemini["omittedModels"] = 5
+        self.catalog["providers"] = [self.gemini]
+        route = models.resolve(self.catalog, {}, "visualization")
+        self.assertIn("omitted models", " ".join(route["notes"]))
+        self.assertEqual(route["targets"][0]["model"], models.NEON)
+
+    def test_user_override_blocks_only_its_own_role(self):
+        self.catalog["providers"].append(provider("d", models.ASTRA, "reasoningEffort"))
+        config = {"roles": {"visualization": ["unlisted-high"], "orchestration": ["inherit-parent"]}}
+        result = models.plan(self.catalog, config)
+        self.assertEqual(set(result["blocked"]), {"visualization"})
+        self.assertEqual(result["ready"]["orchestration"]["targets"], [{}])
+        self.assertEqual(result["ready"]["feature, refactoring"]["targets"][0]["model"], models.ASTRA)
+
+    def test_astra_can_complete_a_panel_and_judge_another_vendor(self):
+        self.catalog["providers"] = [self.opus, provider("d", models.ASTRA, "reasoningEffort")]
+        self.catalog["inheritedModel"] = "claude-opus-5-5"
+        result = models.plan(self.catalog, {})
+        self.assertEqual(len(result["ready"]["interrogate reviewers"]["targets"]), 2)
+        self.assertEqual(result["ready"][models.JUDGE]["targets"][0]["model"], models.ASTRA)
+        self.catalog["inheritedModel"] = None
+        self.assertIn(models.JUDGE, models.plan(self.catalog, {})["blocked"])
 
     def test_ambiguous_and_inherited(self):
         self.catalog["providers"].append(provider("d", "claude-opus-5-5", "effort"))

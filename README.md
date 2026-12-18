@@ -70,11 +70,25 @@ For example, pstack Babysit keeps Lauren’s conflict, review and CI order. The 
 
 Recall reads scoped T3 history. Cleanup separates read-only Git evidence from thread ownership and PR checks. Unknown ownership and ignored files hold a tree for review. The webhook UI targets an authorized T3 scheduled task. A request specifically for Grok Bot still needs that integration. Benny remains outside the installation.
 
-## Choose models
+## Automatic model selection
 
-The [selector](adapters/models.py) reads the nine role defaults directly from Lauren’s setup-pstack skill. The [T3 adapter](adapters/t3.md) tells the agent to supply the live provider catalog on standard input. No provider settings change during installation. Theo’s workflows retain their own model instructions.
+No setup file is required. The [T3 adapter](adapters/t3.md) tells the agent to pass T3’s current capability catalog to the [selector](adapters/models.py) before delegation. The selector combines Lauren’s nine roles with two @stack roles. These rankings express project preferences. Theo’s workflows retain their own model instructions.
 
-Use setup-pstack for guided selection or create a private `~/.config/at-stack/roles.json` file. For example, to inherit the active chat model for bug fixes and apply the medium budget to upstream slugs, use
+| Work | Automatic preference order |
+| --- | --- |
+| Long-running orchestration | Orchestrator (Neon), Gemini Neon, Astra, Opus Fast |
+| Coding and visualization | Astra, Opus Fast, standard Opus, Gemini Neon |
+| Judgment, prose and verification | Opus Fast, Astra, Gemini Neon |
+| Arena and Interrogate | Keep the upstream panel. Astra can fill one seat when fewer than two remain. |
+| Cross-judge | Try the upstream pool, then Astra. Require a known vendor different from the parent’s. |
+
+The lead selection is a recommendation for starting or assigning work. The active chat keeps its model. The dedicated Neon orchestrator uses its native settings. The selector checks delegation permissions, model IDs and supported options. It reports skipped choices and ambiguous providers. Catalog availability alone cannot confirm that a request will run.
+
+Ask T3 to use setup-pstack to inspect the plan. To inspect it directly, run `python3 adapters/models.py --auto` from the checkout or `python3 models.py --auto` from a built bundle with the JSON result of `orchestrator_capabilities` on stdin. Inspect `ready` and `blocked` separately. A missing judge leaves coding available. Use `--role 'arena runners'` instead of `--auto` to check a single role and get a nonzero exit on failure. Recompute with the next catalog. This command launches no agents and saves no assignments.
+
+### Optional overrides
+
+Use setup-pstack for guided customization or create a private `~/.config/at-stack/roles.json` file. For example, to inherit the active chat model for bug fixes and apply the medium budget to other slugs, use
 
 ```json
 {"budget": "medium", "roles": {"bug-fix": ["inherit-parent"]}}
@@ -82,7 +96,7 @@ Use setup-pstack for guided selection or create a private `~/.config/at-stack/ro
 
 For an explicit provider, use a list of T3 targets with `providerInstanceId`, `model` and `options` copied from your live catalog. Those options are final. The budget adjusts only upstream-style slugs. Keep private settings outside the repository.
 
-Run `python3 adapters/models.py --role 'arena runners'` from the checkout or `python3 models.py --role 'arena runners'` from a built bundle. Pass the JSON result of `orchestrator_capabilities` on stdin. The result gives proposed targets and notes. An empty target means inherit. A nonzero exit means the role needs attention. Check for omitted catalog entries before concluding a model is unavailable. This command does not launch agents.
+Omit a role to use automatic routing. The legacy aliases `auto` and `inherit-parent` both inherit the active selection and return an empty target. Explicit model choices never fall through to the automatic rankings. Check for omitted catalog entries before concluding a model is unavailable.
 
 ## Maintenance
 

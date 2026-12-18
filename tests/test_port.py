@@ -78,6 +78,13 @@ class GeneratedPort(unittest.TestCase):
         setup = (self.root / "skills/setup-pstack/SKILL.md").read_text()
         self.assertIn("budget exactly once", setup)
         self.assertIn("roles.json", setup)
+        self.assertIn("models.py --auto", setup)
+        for name in ("autonomous-run", "autopilot-full"):
+            self.assertIn("`orchestration`", self.book[name])
+            self.assertIn("Keep the current chat", self.book[name])
+        for name in ("prototype", "visual-parity"):
+            self.assertIn("models.py --role visualization", self.book[name])
+        self.assertIn("models.py --auto", (self.root / "T3.md").read_text())
 
     def test_worktree_wrapper_handles_spaces_and_unknown_base(self):
         script = self.root / port.MODE / "scripts/worktree-audit.sh"

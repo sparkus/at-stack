@@ -1,4 +1,4 @@
-"""Translate setup-pstack roles to T3 targets using only the supplied catalog."""
+"""Resolve @stack roles from the current T3 catalog without storing machine state."""
 
 import argparse
 import json
@@ -11,6 +11,11 @@ BUDGET = {"large": 0, "medium": 1, "small": 2}
 JUDGE = "arena cross-judge pool"
 PANELS = {"arena runners", "interrogate reviewers"}
 CONFIG = Path.home() / ".config/at-stack/roles.json"
+ASTRA = "gpt-6.3-astra"
+NEON = "gemini-4-neon"
+LEAD = "gemini-pro-orchestrator-neon"
+CODING = {"feature, refactoring", "bug-fix", "perf-issue", "hillclimb"}
+EXTRA = ("orchestration", "visualization")
 
 
 def defaults():
@@ -36,6 +41,19 @@ def vendor(model):
     return {"claude": "anthropic", "gemini": "google", "gpt": "openai"}.get(prefix)
 
 
+def automatic_choices(roles, role):
+    """Rank solo work. Keep upstream reviewers first."""
+    if role in PANELS or role == JUDGE:
+        return [*roles[role], ASTRA + "-high"]
+    opus = roles["feature, refactoring" if role in EXTRA else role][0]
+    if role == "orchestration":
+        return [LEAD, NEON + "-high", ASTRA + "-high", opus]
+    if role in CODING or role == "visualization":
+        return [ASTRA + "-xhigh", opus, opus.removesuffix("-fast"), NEON + "-xhigh"]
+    effort = "high" if role == "swarm workers" else "xhigh"
+    return [opus, ASTRA + "-" + effort, NEON + "-" + effort]
+
+
 class Unavailable(ValueError):
     """An upstream seat cannot be filled from this catalog."""
 
@@ -43,7 +61,10 @@ class Unavailable(ValueError):
 def target_for(choice, catalog, budget):
     if choice in ("inherit-parent", "auto"):
         return {}, []
-    if isinstance(choice, str):
+    if choice == LEAD:
+        # T3 advertises this dedicated coordinator without an effort control.
+        model, effort, options, provider_id = LEAD, None, {}, None
+    elif isinstance(choice, str):
         match = re.fullmatch(r"(.+)-(low|medium|high|xhigh)(-fast)?", choice)
         if not match:
             raise ValueError(f"Expected a model with effort or an explicit target: {choice}")
@@ -80,7 +101,7 @@ def target_for(choice, catalog, budget):
     if len(matches) == 1:
         return matches[0]
     if matches:
-        raise Unavailable(f"{model}: ambiguous provider")
+        raise ValueError(f"{model}: ambiguous provider, select a providerInstanceId")
     if failures:
         raise Unavailable(" / ".join(dict.fromkeys(failures)))
     reason = "no runnable match in this catalog"
@@ -110,23 +131,30 @@ def provider_target(pid, item, effort, options):
     return {"providerInstanceId": pid, "model": model, "options": options}, notes
 
 
-def resolve(catalog, config, role):
-    roles = defaults()
+def preferences(config, roles):
     if not isinstance(config, dict) or set(config) - {"roles", "budget"}:
         raise ValueError("Use only budget and roles in the configuration")
     budget = config.get("budget", "large")
     custom = config.get("roles", {})
-    if budget not in BUDGET or not isinstance(custom, dict) or set(custom) - set(roles):
+    if budget not in BUDGET or not isinstance(custom, dict) or set(custom) - set(roles) - set(EXTRA):
         raise ValueError("Invalid budget or unknown role")
-    choices = custom.get(role, roles[role])
-    if not isinstance(choices, list) or not choices or (role not in PANELS | {JUDGE} and len(choices) != 1):
+    return budget, custom
+
+
+def resolve_role(catalog, roles, budget, custom, role):
+    choices = custom[role] if role in custom else automatic_choices(roles, role)
+    if not isinstance(choices, list) or not choices or (
+            role in custom and role not in PANELS | {JUDGE} and len(choices) != 1):
         raise ValueError(f"Invalid number of choices for {role}")
     targets, notes = [], []
-    for choice in choices:
+    for index, choice in enumerate(choices):
+        reserve = role in PANELS and role not in custom and index == len(roles[role])
+        if reserve and len(targets) >= 2:
+            break
         try:
             target, changes = target_for(choice, catalog, budget)
         except Unavailable as exc:
-            if role != JUDGE and (role not in PANELS or role in custom):
+            if role != JUDGE and role in custom:
                 raise
             notes.append(str(exc))
             continue
@@ -135,14 +163,14 @@ def resolve(catalog, config, role):
             if not target:
                 notes.append("An inherited model cannot judge")
                 continue
-            if not parent:
-                notes.append("Unknown parent model. Vendor check did not run.")
-            elif not vendor(parent) or vendor(target["model"]) in (None, vendor(parent)):
+            if not parent or not vendor(parent) or vendor(target["model"]) in (None, vendor(parent)):
                 notes.append(f"{target['model']}: different vendor not established")
                 continue
+        if reserve:
+            notes.append("Astra fills one missing panel seat")
         notes.extend(changes)
         targets.append(target)
-        if role == JUDGE:
+        if role not in PANELS:
             break
     minimum = 2 if role in PANELS else 1
     if len(targets) < minimum:
@@ -150,16 +178,37 @@ def resolve(catalog, config, role):
     return {"role": role, "targets": targets, "notes": notes}
 
 
+def resolve(catalog, config, role):
+    roles = defaults()
+    budget, custom = preferences(config, roles)
+    return resolve_role(catalog, roles, budget, custom, role)
+
+
+def plan(catalog, config):
+    roles = defaults()
+    budget, custom = preferences(config, roles)
+    ready, blocked = {}, {}
+    for role in (*roles, *EXTRA):
+        try:
+            ready[role] = resolve_role(catalog, roles, budget, custom, role)
+        except ValueError as exc:
+            blocked[role] = str(exc)
+    return {"ready": ready, "blocked": blocked}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--role", choices=defaults(), required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--role", choices=(*defaults(), *EXTRA))
+    mode.add_argument("--auto", action="store_true", help="Show available and blocked roles")
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     config = args.config or CONFIG
     if not args.config and not config.exists() and config.with_name("pstack-models.md").exists():
         raise ValueError("Confirm migration of pstack-models.md to roles.json with setup-pstack")
     settings = json.loads(config.read_text()) if args.config or config.exists() else {}
-    print(json.dumps(resolve(json.load(sys.stdin), settings, args.role)))
+    catalog = json.load(sys.stdin)
+    print(json.dumps(plan(catalog, settings) if args.auto else resolve(catalog, settings, args.role)))
 
 
 if __name__ == "__main__":

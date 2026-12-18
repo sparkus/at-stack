@@ -18,6 +18,11 @@ SURFACE = ("Exercise the requested surface under [T3](T3.md). For requested brow
            "command, then `device_screenshot`. Run the actual CLI for terminal workflows. "
            "Report any unavailable surface as unverified.")
 CONFIG = "`~/.config/at-stack/roles.json`"
+LEAD = ("Use the `orchestration` route from `models.py --auto` when choosing a long-running "
+        "lead. Keep the current chat in charge unless the user authorizes a separate lead. "
+        "Route implementation separately by playbook.")
+VISUAL = ("For authorized visual design or chart delegates use `models.py --role visualization`. "
+          "Keep independent checks with the verifier.")
 
 
 def edits(root):
@@ -80,7 +85,8 @@ def edits(root):
     put(9, lines[8].split("On GitHub")[0] + "Keep the ordered PR numbers and ceiling. While "
         "waiting on the lowest unmerged layer, " + WAIT + " " +
         "A base that moves" + lines[8].split("A base that moves")[1].strip())
-    lines, put, sub = edit("@autopilot-full", "agents worktrees pr ci surface schedules")
+    lines, put, sub = edit("@autopilot-full", "agents models worktrees pr ci surface schedules")
+    put(3, lines[2].rstrip() + " " + LEAD)
     put(8, lines[7].split("Resolve the forge")[0] + "Use `delegate_task` with `isolation: "
         '"worktree"` at the verified base. Each owner reports its PR URL, head and checks '
         "before returning. For pending PR checks or reviews, " + WAIT + " Each owner builds," +
@@ -98,10 +104,11 @@ def edits(root):
         "child status polling or PR waits. Compare recorded heads and trail rows against the "
         "owner's brief and runtime budget. Answer waiting owners. Use `task_cancel` before "
         "replacing a confirmed stalled owner. Report material changes via **ketchup**.")
-    lines, put, sub = edit("@autopilot-stack", "agents pr schedules")
+    lines, put, sub = edit("@autopilot-stack", "agents models pr schedules")
     sub(5, "Every loop tick prompt names this file, so each tick sees the no-merge rule.",
         "Include this file and the no-merge rule in every owner brief and authorized scheduled audit.")
-    lines, put, sub = edit("@autonomous-run", "schedules pr")
+    lines, put, sub = edit("@autonomous-run", "models schedules pr")
+    put(3, lines[2].rstrip() + " " + LEAD)
     put(6, "2. Continue while useful work is available. For pending PR checks or reviews, "
         + WAIT + " For other requested future checks use `schedule_task` "
         "with the predicate, checkpoint and stop rule. Reuse the returned `scheduledTaskId` "
@@ -125,12 +132,14 @@ def edits(root):
         "run's schedules and unwatch its PRs before handback. Record pending work for resume.")
     lines, put, sub = edit("@runtime-forensics", "surface agents")
     sub(5, "the control skill", "the authorized driver and a real profiler")
-    lines, put, sub = edit("@prototype", "surface visuals")
+    lines, put, sub = edit("@prototype", "models surface visuals")
+    put(3, lines[2].rstrip() + " " + VISUAL)
     sub(9, "CDN deps, a dev server with hot reload", "a self-contained page shown through "
         "`html_preview` then `html_render`")
     sub(11, "via the control skill", "using the authorized surface driver")
     put(11, lines[10].rstrip() + " A rendered preview alone cannot verify interaction.")
-    lines, put, sub = edit("@visual-parity", "surface worktrees")
+    lines, put, sub = edit("@visual-parity", "models surface worktrees")
+    put(3, lines[2].rstrip() + " " + VISUAL)
     sub(8, "via the control skill", "using the matching T3 driver and the original harness")
     sub(8, "`/loop`", "Repeat")
     lines, put, sub = edit("@session-pickup", "history")
@@ -155,16 +164,18 @@ def edits(root):
         "Keep the worker line first. The parent runs the playbook. Routed skills such as "
         "`interrogate` and `swarm` keep their own briefs.")
     put(88, "**Resolve each role before dispatch.** Use [T3](T3.md) and the live catalog with "
-        "`models.py --role '<role>'`. Honor " + CONFIG + ". Use `feature, refactoring` for either "
+        "`models.py --auto`. Honor " + CONFIG + ". Use `feature, refactoring` for either "
         "of those playbooks, `bug-fix`, `perf-issue` or `hillclimb` for their own, `judgment and "
         "prose` for judgment or prose and `swarm workers` for trivial edits and verification. "
         "Pass accessible file paths. Use the host's native agent for a supported same-provider "
         "assignment. Use `delegate_task` for other providers, separate worktrees, background "
-        "work or settings requiring it. Follow the returned `next`. Interpret the defaults "
-        "below as preferences to resolve against live options.")
-    put(96, lines[95].split("If the Task")[0] + "Never retry a rejected target unchanged. "
-        "Check catalog completeness, then the role's allowed same-family fallbacks. "
-        "Disclose changes. Hold unresolved or explicitly requested choices for the user.")
+        "work or settings requiring it. Follow the returned `next`.")
+    put(90, "- " + LEAD + "\n- Code and visualization prefer Astra, then Opus, then Gemini Neon. "
+        + VISUAL + "\n- Judgment, prose and verification keep their upstream Opus preferences.")
+    put(96, lines[95].split("Opus 5.5 always")[0] + "Use only supported effort levels. "
+        "The dedicated Neon orchestrator uses its own settings. For verification use "
+        "`swarm workers`. Never retry a rejected target unchanged. Check catalog completeness "
+        "and report fallback notes. Hold blocked choices and respect explicit pins.")
     sub(108, "todolist tool", "host's plan or a local checklist")
     lines, put, sub = edit("agents/poteto-agent.md", "agents models")
     sub(3, "Substituting `generalPurpose` skips that read and drifts.", "Keep that read in every brief.")
@@ -174,12 +185,16 @@ def edits(root):
         "relative to this persona in the same bundle. If inaccessible, tell your parent. "
         "Navigate to a leaf `principle-*` skill whenever you apply that principle.")
     lines, put, sub = edit("setup-pstack", "models skills")
-    sub(3, "an always-applied rule", "a private T3 configuration")
-    put(8, "Configure pstack roles in " + CONFIG + ".")
+    sub(3, "an always-applied rule that overrides the skill defaults", "private overrides only when requested")
+    put(8, "Start with automatic routing. With the T3 catalog on stdin run `python3 models.py --auto` "
+        "from the bundle root. Show ready and blocked roles. No setup file or questionnaire is "
+        "required. Stop here unless the user requests customization, migration or verification "
+        "setup. Save only confirmed overrides in " + CONFIG + ".")
     put(14, "Use `orchestrator_capabilities` per the host rules. Confirm runnable providers, "
         "model IDs, effort and fast mode with `models.py` per [T3](T3.md). Check omitted "
         "models before reporting a gap. Preserve `auto` and `inherit-parent` aliases.")
-    put(18, "Use step 5 as the default role table. Read `budget` and `roles` from " + CONFIG +
+    put(18, "Use the automatic plan as the starting point. Step 5 records pstack's original "
+        "role table. @stack also accepts `orchestration` and `visualization`. Read `budget` and `roles` from " + CONFIG +
         " if present. List retired roles and omit them on confirmation. Apply the following "
         "migration rules only to a legacy rule the user asked to import. Preserve current "
         "JSON overrides and exact targets.")
@@ -189,6 +204,9 @@ def edits(root):
         "Distinguish Fable, Opus and Gemini families by model ID. Apply the following adjustments "
         "only to the displayed effective choices. Keep the original effort in stored slugs so "
         "`models.py` applies the budget exactly once. Explicit targets keep their final options.")
+    sub(38, "Opus 5.5 always runs its `-fast` slug, so every Opus 5.5 value ends in `-fast`.",
+        "Prefer Opus Fast. Automatic coding and visualization routes can use standard Opus "
+        "if Fast is unavailable. Keep explicit Fast requests pinned.")
     put(44, "Resolve the proposed configuration for every role. Inspect all notes, skipped seats, "
         "vendor checks and effort changes before saving. Ask again if a chosen target is unavailable.")
     put(46, "### 5. Save the confirmed choices")
@@ -239,7 +257,8 @@ def edits(root):
     sub(20, "in agent mode because readonly strips MCP access", "with read access to that source")
     sub(21, "`git` and `gh`", "`git`, `pull_request_read` and the available issue tools")
     sub(33, "cite chat findings by UUID", "cite chat findings by the returned thread link verbatim")
-    lines, put, sub = edit("ketchup", "visuals history")
+    lines, put, sub = edit("ketchup", "models visuals history")
+    put(35, lines[34].rstrip() + "\n\n" + VISUAL)
     sub(37, "from `/visualize`", "shown via `html_preview` then `html_render`")
     sub(43, "a `/visualize` chart", "a rendered HTML chart")
     lines, put, sub = edit("show-me-your-work", "history agents models visuals")
@@ -281,10 +300,13 @@ def edits(root):
     lines, put, sub = edit("poteto-help", "skills models schedules agents pr worktrees")
     put(13, "Read the routed file in this bundle. Use [T3](T3.md) for host behavior. The "
         "upstream guide describes Lauren's method and may use different tools.")
-    put(27, "- Without " + CONFIG + " roles start from upstream defaults. Verify availability.")
+    put(27, "- Without " + CONFIG + " the live T3 catalog determines the automatic routes.")
+    put(31, "Use `models.py --auto` for the active plan. Offer `/setup-pstack` only for "
+        "requested customization or to inspect a blocked role.", 34)
     put(38, "1. From the @stack checkout use `python3 stack.py install --project <path> "
         "--harness codex` or choose `claude` for Claude Code. Verify the resolved skill path.")
-    sub(39, "writes a rule. The rule applies to new chats.", "saves confirmed overrides for the resolver.")
+    put(39, "2. Routing is automatic. Use [`/setup-pstack`](../setup-pstack/SKILL.md) to "
+        "inspect the plan, adjust the budget or override selected roles.")
     put(42, "Choose the installed skill explicitly. Offer to word their first prompt per "
         "[`references/prompting.md`](references/prompting.md).")
     put(46, "Use the active T3 harness's skill picker or ask it to read the installed path. "
