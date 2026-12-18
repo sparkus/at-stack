@@ -35,3 +35,13 @@ Run `python3 trial.py handoff "$trial"`. The verifier checks ancestry, the test-
 On 2026-12-18 the project-installed Codex skills ran in one T3 session. The CLI returned 8 before the fix. The regression failed with `AssertionError: 8 != 5`. Removing the positive-only filter made the CLI return 5. The handoff check passed with the inherited author and unrelated notes intact.
 
 This exercise deliberately restricts the run to a single thread and local commits. It does not validate automatic picker discovery, independent model calls or live GitHub actions by an agent. The automated tests use synthetic catalogs and exercise the bundled tstack fallback watcher with simulated PR data. They do not count as a live T3 watch.
+
+## Parallel dispatch
+
+Run `python3 -m unittest discover -s tests -p test_dispatch.py -v` for repeatable checks with simulated capacity. Run `python3 stack.py build` and use the returned directory for the separate live trial. Obtain permission to dispatch read-only workers. Use the current T3 catalog with the bundle's `models.py --auto`. Run `python3 dispatch.py` with the example in [Parallel work](adapters/t3.md#parallel-work) adapted to the following jobs and available routes.
+
+1. Have a T3 worker simulate twelve independent tasks eligible for both routes. With three native and two T3 slots free, expect five launches and seven queued. Mark the five running. Complete one and confirm the planner refills only the freed slot. Repeat with no native slots and unknown T3 capacity. Confirm one request per acceptance and no duplicate assignments.
+2. As soon as the first request is accepted and the host permits, have a second worker check that a running writer blocks a competing reader and writer while unrelated work proceeds. Fail a producer, replace it, then complete it. Confirm that only completion releases its independent verifier.
+3. Give a fresh agent both checks to reproduce against the final bundle. Confirm that a running verifier with a failed producer is rejected. Record which calls actually ran and distinguish planner inputs from measured host limits.
+
+On 2026-12-18 two T3 Opus workers ran the first two checks. The second found an inconsistent running verifier that the planner accepted. After the fix, an independent native agent reproduced both checks and verified the rejection. The twelve jobs were simulated. The trial did not exhaust a provider's live quota.

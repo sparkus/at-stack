@@ -80,9 +80,9 @@ The original watcher is bundled for reference. T3 owns PR waits. The original gu
 | `autopilot-full` | Optimized | agents, models, worktrees, pr, ci, surface, schedules |
 | `autopilot-stack` | Optimized | agents, models, pr, schedules |
 | `babysit` | Optimized | pr, ci |
-| `bug-fix` | Translated | models, agents, surface |
+| `bug-fix` | Optimized | models, agents, surface |
 | `eval` | Optimized | agents, models, history |
-| `feature` | Translated | models, agents, surface |
+| `feature` | Optimized | models, agents, surface |
 | `hillclimb` | Translated | models, agents, surface |
 | `investigation` | Unchanged | Portable |
 | `multi-phase-plan` | Unchanged | pr, surface |

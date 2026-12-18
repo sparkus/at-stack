@@ -14,7 +14,7 @@ SOURCE = stack.ROOT / "upstream/pstack"
 REPORT = stack.ROOT / "AUDIT.md"
 PLAYBOOKS = port.MODE + "/playbooks/"
 OPTIMIZED = {
-    "arena", "automate-me", "interrogate", "ketchup", "make-bot-ui", "poteto-mode",
+    "arena", "automate-me", "bug-fix", "feature", "interrogate", "ketchup", "make-bot-ui", "poteto-mode",
     "recall", "setup-pstack", "show-me-your-work", "swarm", "autonomous-run", "autopilot-full",
     "autopilot-stack", "babysit", "eval", "opening-a-pr", "pause-safely", "prototype",
     "session-pickup", "shipping", "worktree-cleanup", "worktree-audit",
@@ -37,7 +37,7 @@ SHARED = {
 # Path hints are intentionally advisory. The active harness owns the tool contract.
 CHECKS = {
     "agents": (r"subagent|threadagents|delegat|orchestrat|childtask",
-               "Check native dispatch, child completion, cancellation and independent review."),
+               "Check dispatch.py against native slots, T3 admission, completion, cancellation and independent review."),
     "models": (r"provider|modelcatalog|modelselection|modeloption|capabilit|reasoningeffort",
                "Compare catalog flags and option names with adapters/models.py. Check ready and blocked roles with --auto."),
     "worktrees": (r"worktree|workspace(strategy|handoff)|gitmanager",

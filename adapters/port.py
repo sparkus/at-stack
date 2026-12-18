@@ -95,6 +95,8 @@ def edits(root):
         "`cursor-team-kit` plugin (`/deslop`)) and", CLEAN + " The code is ready only after")
     sub(12, "Assume the VM dies.", "Assume a worker can lose its session.")
     sub(12, "the root agent's store (path in the system prompt)", "private durable storage accessible to the root")
+    put(13, lines[12].rstrip() + " Use dispatch.py to start independent PR owners and ready "
+        "verification for other PRs together. Keep each verifier independent of its PR owner.")
     sub(14, " (such as `control-ui` or `control-cli` from `cursor-team-kit`)", "")
     put(17, lines[16].strip() + " Use `pull_request_merge` with `expectedHeadSha` from the "
         "verified `pull_request_read` result. Confirm merged state on trunk.")
@@ -119,11 +121,18 @@ def edits(root):
         lines, put, sub = edit("@" + role, "models agents surface")
         key = "'feature, refactoring'" if role in ("feature", "refactoring") else role
         sub(number, " (default `claude-opus-5-5-xhigh-fast`)", f" (`models.py --role {key}`)")
+        if role == "feature":
+            put(9, lines[8].rstrip() + " After the gates, use dispatch.py for independent "
+                "implementation, test and investigation work. Replan as each dependency clears. "
+                "Keep coupled changes under one owner.")
         if role == "perf-issue":
             sub(5, "matching control skill", "matching profiler and authorized T3 driver")
         if role == "refactoring":
             sub(12, "relevant control skill", "matching T3 driver or project harness")
         if role == "bug-fix":
+            sub(8, "Seed them", "After reproduction, use dispatch.py for independent probes "
+                "of competing hypotheses when evidence can be collected concurrently. Give each "
+                "probe a distinct prediction. Serialize shared instrumentation. Seed the hypotheses")
             sub(7, "control skill (Non-negotiables)", "T3 driver or project harness (Non-negotiables)")
             sub(8, "Drive a long or stubborn hunt with Cursor's `/loop` command.",
                 "For a long hunt keep a checkpoint of the remaining hypotheses and repeat until proved.")
@@ -168,7 +177,8 @@ def edits(root):
         "of those playbooks, `bug-fix`, `perf-issue` or `hillclimb` for their own, `judgment and "
         "prose` for judgment or prose and `swarm workers` for trivial edits and verification. "
         "Pass accessible file paths. Use the host's native agent for a supported same-provider "
-        "assignment. Use `delegate_task` for other providers, separate worktrees, background "
+        "assignment. Follow the T3 parallel work rules for each dispatch. Use `delegate_task` "
+        "for permitted overflow, other providers, separate worktrees, background "
         "work or settings requiring it. Follow the returned `next`.")
     put(90, "- " + LEAD + "\n- Code and visualization prefer Astra, then Opus, then Gemini Neon. "
         + VISUAL + "\n- Judgment, prose and verification keep their upstream Opus preferences.")
@@ -225,7 +235,8 @@ def edits(root):
         '`isolation: "worktree"` for independent checkouts. Verify the base and make shared '
         "grounding accessible to each runner. Use separate temporary directories for "
         "standalone artifacts per **separate-before-serializing-shared-state**.")
-    sub(22, "in one message with `run_in_background: true`", "concurrently as authorized under [T3](T3.md)")
+    sub(22, "in one message with `run_in_background: true`",
+        "as capacity allows under [T3](T3.md), using dispatch.py to queue remaining seats")
     put(28, "After Phase B resolve `models.py --role 'arena cross-judge pool'`. Use one "
         "read-only judge from another vendor. Fable and Opus share a vendor. Report a "
         "missing independent judge. While you read" + lines[27].split("While you read")[1].rstrip())
@@ -237,7 +248,8 @@ def edits(root):
     lines, put, sub = edit("swarm", "agents models worktrees")
     put(22, "3. Resolve `models.py --role 'swarm workers'` per [T3](T3.md). For a model race," +
         lines[21].split("For a model race,")[1].rstrip())
-    put(27, "Launch the N independent workers with self-contained briefs and the step 3 "
+    put(27, "Set N from the independent slices or declared race arms. Use dispatch.py to fill "
+        "available slots and refill on each result. Launch all N workers with self-contained briefs and the step 3 "
         'targets. Use `delegate_task` with `isolation: "worktree"` for separate checkouts. '
         "Use a shared checkout only for disjoint or read-only work. Follow each returned `next`.")
     put(29, "T3 worktrees start at the parent's commit. Supply the requested base by "

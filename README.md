@@ -70,6 +70,14 @@ For example, pstack Babysit keeps Lauren’s conflict, review and CI order. The 
 
 Recall reads scoped T3 history. Cleanup separates read-only Git evidence from thread ownership and PR checks. Unknown ownership and ignored files hold a tree for review. The webhook UI targets an authorized T3 scheduled task. A request specifically for Grok Bot still needs that integration. Benny remains outside the installation.
 
+## Parallel work
+
+@stack starts independent work as soon as its prerequisites clear and capacity permits. A feature can have one owner while another agent prepares an independent test suite. Two agents editing the same shared file take turns. A verifier waits for the artifact it must check. Arena and Interrogate keep their panel requirements. Council retains three reviewers and Sol Loop uses one at a time.
+
+The [dispatch planner](adapters/dispatch.py) proposes the next assignments from the lead's [task and capacity snapshot](adapters/t3.md#parallel-work). The lead supplies eligible routes, names shared resources, issues the calls and checks their results. There is no fixed @stack worker ceiling. Native slots can fill first and T3 can accept eligible overflow. When T3 does not report free slots, the lead requests one admission at a time and can start the next request as soon as T3 accepts the previous one. A refusal pauses that route. Explicit serial execution and host limits always apply.
+
+Run the example in the adapter with `python3 adapters/dispatch.py` from the checkout. The helper reads stdin and stores nothing. Retire it when T3 can schedule the same dependencies, resource conflicts and independent verification directly. Use the [dispatch trial](TRIALS.md#parallel-dispatch) to check equivalence.
+
 ## Automatic model selection
 
 No setup file is required. The [T3 adapter](adapters/t3.md) tells the agent to pass T3’s current capability catalog to the [selector](adapters/models.py) before delegation. The selector combines Lauren’s nine roles with two @stack roles. These rankings express project preferences. Theo’s workflows retain their own model instructions.

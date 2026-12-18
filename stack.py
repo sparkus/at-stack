@@ -78,6 +78,7 @@ def render(out, skills):
     shutil.copy2(tstack / "LICENSE", out / "LICENSE.tstack")
     shutil.copy2(ROOT / "adapters/t3.md", out / "T3.md")
     shutil.copy2(ROOT / "adapters/models.py", out / "models.py")
+    shutil.copy2(ROOT / "adapters/dispatch.py", out / "dispatch.py")
     for path, (_, body) in port.edits(pstack).items():
         (out / path).write_text(body)
     shutil.copy2(ROOT / "adapters/worktrees.py", out / port.MODE / "scripts/worktrees.py")
@@ -105,7 +106,7 @@ def build():
         for name in ("pstack", "tstack"):
             digest.update(pins[name]["tree"].encode())
         for path in (ROOT / "adapters/t3.md", ROOT / "adapters/models.py", Path(__file__),
-                     ROOT / "adapters/worktrees.py", Path(port.__file__)):
+                     ROOT / "adapters/worktrees.py", ROOT / "adapters/dispatch.py", Path(port.__file__)):
             digest.update(path.read_bytes())
         bundle = builds / digest.hexdigest()[:16]
         if bundle.exists():
