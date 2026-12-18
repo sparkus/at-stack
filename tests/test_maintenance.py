@@ -44,6 +44,29 @@ class Maintenance(unittest.TestCase):
         self.assertIn("skill tree unchanged", status)
         self.assertFalse(change)
 
+    def test_t3_change_proposes_concrete_reviews_without_touching_pins(self):
+        before = self.pin.copy()
+        (self.remote / "threadSubagents.ts").write_text("changed")
+        (self.remote / "pullRequestWatch.ts").write_text("changed")
+        self.commit()
+        with patch.object(maintenance, "inventory"), patch.object(
+                maintenance, "sources", return_value={"t3code": self.pin}):
+            with contextlib.redirect_stdout(io.StringIO()):
+                maintenance.review(self.output)
+        report = (self.output / "t3-impact.md").read_text()
+        self.assertIn("skills/arena/SKILL.md", report)
+        self.assertIn("skills/recall/SKILL.md", report)
+        self.assertIn("playbooks/babysit.md", report)
+        self.assertNotIn("skills/make-bot-ui", report)
+        self.assertIn(report.strip(), (self.output / "review.md").read_text())
+        self.assertEqual(self.pin, before)
+        self.assertFalse((self.output / "snapshots.patch").exists())
+
+    def test_unknown_t3_changes_still_get_reviewed(self):
+        report = maintenance.impact(["apps/web/sidebar/style.css"])
+        self.assertIn("manually", report)
+        self.assertNotIn("skills/", report)
+
     def test_patch_applies_and_reproduces_exact_tree(self):
         before = json.dumps({"pstack": self.pin}, indent=2) + "\n"
         (self.root / "sources.json").write_text(before)

@@ -1,0 +1,120 @@
+"""T3 boundaries and pstack invariants checked against the actual installed text."""
+
+import json
+import re
+import shlex
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import audit
+import stack
+from adapters import models, port, worktrees
+
+
+class GeneratedPort(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = stack.build()
+        cls.book = {p.stem: p.read_text() for p in (cls.root / port.MODE / "playbooks").glob("*.md")}
+
+    def test_audit_is_exhaustive_and_current(self):
+        rows = audit.inventory()
+        self.assertEqual(len(rows), 643)
+        self.assertEqual(sum(row["group"] == "Skill" for row in rows.values()), 60)
+        self.assertEqual(sum(row["group"] == "Benny automation" for row in rows.values()), 12)
+        audit.verify(self.root, rows)
+        for path, row in rows.items():
+            dest = self.root / path
+            if row["status"] == "Excluded":
+                self.assertFalse(dest.exists(), path)
+            elif row["status"] in ("Reference", "Unchanged"):
+                raw = dest.read_bytes().replace(stack.POINTER.encode(), b"", 1)
+                self.assertEqual(raw, (audit.SOURCE / path).read_bytes(), path)
+
+    def test_new_tree_requires_review(self):
+        with patch.object(port, "TREE", "0" * 40):
+            with self.assertRaisesRegex(ValueError, "Review adapters"):
+                stack.build()
+
+    def test_playbook_contracts(self):
+        for name, body in self.book.items():
+            source = (audit.SOURCE / audit.PLAYBOOKS / (name + ".md")).read_text()
+            self.assertEqual(source.splitlines()[0], body.splitlines()[0], name)
+            self.assertEqual(re.findall(r"^(\d+)\. ", source, re.M),
+                             re.findall(r"^(\d+)\. ", body, re.M), name)
+            self.assertEqual(source.partition("**Reply:**")[2], body.partition("**Reply:**")[2], name)
+        for name, phrases in {
+            "babysit": ["threads-only", "read-only", "conflicts, threads, CI", "ci_logs",
+                        "ci_rerun", "reviewThreadId", "Never rebase", "never authorizes merging"],
+            "shipping": ["git patch-id", "expectedHeadSha", "trunk base", "Stop at the ceiling"],
+            "opening-a-pr": ["pull_request_create", "draft: false", "does not start a babysit"],
+            "autopilot-stack": ["do not merge", "no-merge rule"],
+            "bug-fix": ["original repro now passes", "failing repro lands before the fix"],
+            "investigation": ["read-only", "not a code change"],
+            "visual-parity": ["A nonzero diff is a fail", "no baseline tampering"],
+            "eval": ["zero contamination", "t3_thread_read", "inconclusive"],
+            "session-pickup": ["nextTextOffset", "this project"],
+            "worktree-cleanup": ["t3_thread_list", "t3_worktree_list", "pull_request_read",
+                                 "ignored files", "Hold every unknown"],
+        }.items():
+            for phrase in phrases:
+                self.assertIn(phrase, self.book[name], name)
+        for name in ("babysit", "shipping", "autopilot-full", "autonomous-run"):
+            for phrase in ("`watch_pull_request`", "`unwatch_pull_request`", "never watch", "without rearming"):
+                self.assertIn(phrase, self.book[name], name)
+        self.assertNotIn("pull_request_merge", self.book["babysit"])
+        self.assertNotIn("--force", self.book["worktree-cleanup"])
+
+    def test_generated_role_commands_are_real(self):
+        for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
+                               ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),
+                               ("perf-issue", "perf-issue")):
+            command = re.search(r"`(models.py --role [^`]+)`", self.book[name]).group(1)
+            self.assertEqual(shlex.split(command), ["models.py", "--role", expected])
+            self.assertIn(expected, models.defaults())
+        setup = (self.root / "skills/setup-pstack/SKILL.md").read_text()
+        self.assertIn("budget exactly once", setup)
+        self.assertIn("roles.json", setup)
+
+    def test_worktree_wrapper_handles_spaces_and_unknown_base(self):
+        script = self.root / port.MODE / "scripts/worktree-audit.sh"
+        with tempfile.TemporaryDirectory(prefix="audit repo ") as name:
+            repo = Path(name).resolve()
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                            "commit", "--allow-empty", "--no-gpg-sign", "-qm", "fixture"],
+                           cwd=repo, check=True)
+
+            def run(base):
+                return json.loads(subprocess.check_output([str(script), "-b", base, str(repo)]))
+
+            clean = run("HEAD")
+            self.assertEqual(clean["path"], str(repo))
+            self.assertTrue(clean["merged"])
+            self.assertFalse(clean["dirty"])
+            self.assertEqual(clean["holds"], ["primary", "current"])
+            self.assertIn("unknown base", run("missing")["holds"])
+            (repo / ".git/info/exclude").write_text("ignored\n")
+            (repo / "ignored").write_text("keep")
+            self.assertTrue(run("HEAD")["dirty"])
+            self.assertEqual((repo / "ignored").read_text(), "keep")
+
+    def test_detached_and_locked_paths_survive_parsing(self):
+        items = list(worktrees.records(b"worktree /tmp/a b\0HEAD abc\0detached\0\0"
+                                       b"worktree /tmp/x\ny\0HEAD def\0locked busy\0\0"))
+        self.assertIn("detached", items[0])
+        self.assertEqual(items[1]["worktree"], "/tmp/x\ny")
+        self.assertEqual(items[1]["locked"], "busy")
+
+    def test_decision_log_keeps_rows_and_escapes_formulas(self):
+        script = self.root / "skills/show-me-your-work/scripts/log.sh"
+        with tempfile.TemporaryDirectory() as name:
+            log = Path(name) / "decisions.tsv"
+            subprocess.run(["bash", str(script), str(log), "test", "=unsafe", "verify",
+                            "one\ntwo", "ok"], check=True)
+            rows = log.read_text().splitlines()
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(rows[1].split("\t")[2:], ["'=unsafe", "verify", "one two", "ok"])

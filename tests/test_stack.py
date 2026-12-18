@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import stack
+from adapters import port
 
 
 class Fidelity(unittest.TestCase):
@@ -20,6 +21,7 @@ class Fidelity(unittest.TestCase):
         self.assertEqual(len(list(self.bundle.glob("skills/poteto-mode/playbooks/*.md"))), 22)
 
     def test_every_skill_and_support_file(self):
+        edits = port.edits(self.source / "pstack")
         for name, pack in stack.inventory().items():
             source = self.source / pack / "skills" / name
             built = self.bundle / "skills" / name
@@ -35,10 +37,14 @@ class Fidelity(unittest.TestCase):
                         if path == source / "SKILL.md":
                             self.assertEqual(data.count(stack.POINTER.encode()), 1)
                             data = data.replace(stack.POINTER.encode(), b"", 1)
-                        self.assertEqual(data, path.read_bytes(), path)
+                        key = path.relative_to(self.source / "pstack").as_posix()
+                        expected = edits[key][1].encode() if key in edits else path.read_bytes()
+                        self.assertEqual(data, expected, path)
                         self.assertEqual(copy.stat().st_mode & 0o100, path.stat().st_mode & 0o100)
-        self.assertEqual(stack.git_tree(self.bundle / "agents"),
-                         stack.git_tree(self.source / "pstack/agents"))
+        for path in (self.source / "pstack/agents").glob("*"):
+            key = "agents/" + path.name
+            expected = edits[key][1].encode() if key in edits else path.read_bytes()
+            self.assertEqual((self.bundle / key).read_bytes(), expected)
 
     def test_changed_pin_stops_build(self):
         pins = stack.sources()

@@ -15,11 +15,13 @@ For a manual refresh without a patch, follow all five steps.
 1. Clone the author's repository into a temporary directory. Verify the full commit ID with `git rev-parse HEAD`. Review the diff, including scripts, file modes and licenses.
 2. Export the selected tree with `git archive HEAD:pstack` for cursor/plugins or `git archive HEAD` for tstack. Extract into an empty staging directory. Check for unexpected symlinks or executable files before replacing the matching directory under `upstream/`. Keep removed files out of the new snapshot.
 3. Record the commit and the tree from `git rev-parse HEAD:pstack` or `git rev-parse 'HEAD^{tree}'` in `sources.json`. A T3 review only updates the comparison commit and any necessary adapter guidance.
-4. Run `python3 stack.py build` and `python3 -m unittest discover -s tests -v`. Review any changed skill or playbook counts against upstream before updating test expectations. Compare the staged snapshot tree from `git write-tree` and `git ls-tree` with the manifest.
+4. For pstack, compare every changed source file with the line ranges in `adapters/port.py`. Review new files, update the affected edits and capability tags, then set `TREE` to the reviewed tree. Inspect `python3 audit.py --diff` for misplaced edits and lost gates. Regenerate `AUDIT.md` with `python3 audit.py > AUDIT.md`. Run `python3 audit.py --check` and `python3 -m unittest discover -s tests -v`. Review changed counts against upstream before updating expectations. Compare the staged tree with the manifest.
 5. Smoke-test a disposable project with the README instructions. Report the harness, skill path, scenario, result and anything you could not test. Keep tokens, personal settings, transcripts, thread IDs and provider catalogs out of Git.
 
 ## Verify the adapter
 
 Run the [disposable workflow trial](TRIALS.md). Check the selected playbook, evidence and stopping point against the source. Use a disposable repository and explicit authorization for any PR or merge tests. Never claim a live run from a passing bundle test.
 
-Keep T3 translations in `adapters/t3.md`. Leave author snapshots intact. Include a regression test and a removal condition for any new workaround.
+Keep shared T3 guidance in `adapters/t3.md` and targeted edits in `adapters/port.py`. Leave author snapshots intact. Include a regression test and a removal condition for any new workaround. Delete a translation when the upstream step works directly in the target harness.
+
+Read `t3-impact.md` alongside `t3code-paths.txt` when T3 changes. The report uses path patterns in `audit.py`. Confirm the source diff and live tool schema, including any unmatched paths. Extend the mapping for new capabilities. Run `python3 audit.py --json` to inspect individual files in grouped entries.

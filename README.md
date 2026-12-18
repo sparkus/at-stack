@@ -14,6 +14,7 @@ Use a Mac or Linux machine with Git and Python 3.9 or newer. The build runs offl
 git clone https://github.com/sparkus/at-stack.git
 cd at-stack
 python3 stack.py build
+python3 audit.py --check
 python3 -m unittest discover -s tests -v
 ```
 
@@ -59,11 +60,15 @@ Read the [pstack guide](upstream/pstack/docs/guide/README.md) and [tstack catalo
 
 ## What @stack changes
 
-- **pstack** ships 60 skills, 22 playbooks and two agent personas. The build inserts a pointer to the [T3 adapter](adapters/t3.md) into each skill. Every playbook stays intact. This follows the pattern in [Lauren’s harness generator](https://github.com/cursor/plugins/blob/6ddd43568b1b1629fa4a51a7e834324e8fae88eb/scripts/generate-pstack-harness-trees.mjs).
+- **pstack** ships 60 skills, 22 playbooks and two agent personas. Every skill points to the [T3 adapter](adapters/t3.md). The [build rules](adapters/port.py) translate host-specific steps in the generated bundle. The [audit](AUDIT.md) records each decision. Run `python3 audit.py --diff` to inspect the edits.
 - **tstack** ships all 10 skill directories byte-for-byte, including scripts and metadata.
 - **T3 Code** supplies live tools for delegation, worktrees, history, verification and pull requests. The adapter is guidance for the agent. It cannot enforce permissions, supply missing models or run Cursor-only automations.
 
 The first principle is to trust upstream. Document any behavioral departure with the source instruction, the platform limitation or evidence, and a test that shows when the workaround can be removed.
+
+For example, pstack Babysit keeps Lauren’s conflict, review and CI order. The parent uses T3’s PR watch and wakes on events. Shipping still requires an independent verdict and checks the verified head before merging. A queued merge stays pending. If T3 cannot retarget a stacked PR, the run holds at that layer. Theo’s `babysit-pr` remains a separate choice.
+
+Recall reads scoped T3 history. Cleanup separates read-only Git evidence from thread ownership and PR checks. Unknown ownership and ignored files hold a tree for review. The webhook UI targets an authorized T3 scheduled task. A request specifically for Grok Bot still needs that integration. Benny remains outside the installation.
 
 ## Choose models
 
@@ -81,7 +86,7 @@ Run `python3 adapters/models.py --role 'arena runners'` from the checkout or `py
 
 ## Maintenance
 
-[Review upstream changes](https://github.com/sparkus/at-stack/actions/workflows/upstream.yml) runs daily at 11:17 UTC and on manual dispatch. It prepares a review summary, a candidate patch when either skill tree changes, and a list of changed T3 files when applicable. It never applies changes or updates installed links.
+[Review upstream changes](https://github.com/sparkus/at-stack/actions/workflows/upstream.yml) runs daily at 11:17 UTC and on manual dispatch. It prepares a review summary and a candidate patch when either skill tree changes. When T3 changes, `t3-impact.md` maps changed paths to affected skills, playbooks and suggested checks. The matches are hints for a human reviewer. The job never applies changes or updates installed links.
 
 [The source manifest](sources.json) records exact upstream commits and Git tree IDs. The T3 revision is a comparison point for reviewing platform changes. Run `python3 stack.py updates` to check all three repository heads without replacing any files. A change to cursor/plugins can be outside pstack. See [the maintenance guide](CONTRIBUTING.md) before updating a pin.
 

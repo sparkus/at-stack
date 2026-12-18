@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from audit import impact
 from stack import ROOT, inventory, sources
 
 
@@ -28,6 +29,8 @@ def inspect_source(name, pin, output):
         if name == "t3code":
             paths = git(tmp, "diff", "--no-renames", "--name-status", old, head)
             (output / "t3code-paths.txt").write_bytes(paths)
+            names = [line.partition("\t")[2] for line in paths.decode().splitlines()]
+            (output / "t3-impact.md").write_text(impact(names))
             return f"[review {len(paths.splitlines())} changed paths]({compare})", b""
 
         def tree(ref):
@@ -72,6 +75,8 @@ def review(output):
         patch.write_bytes(b"".join(changes) + "".join(diff).encode())
         git(ROOT, "apply", "--check", str(patch.resolve()))
         lines.extend(["", "Inspect snapshots.patch before applying it. T3 requires a separate adapter review."])
+    if (output / "t3-impact.md").exists():
+        lines.extend(["", (output / "t3-impact.md").read_text().strip()])
     report = "\n".join(lines) + "\n"
     (output / "review.md").write_text(report)
     print(report)

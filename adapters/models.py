@@ -61,6 +61,7 @@ def target_for(choice, catalog, budget):
         raise ValueError("Invalid role choice")
 
     matches = []
+    failures = []
     for provider in catalog["providers"]:
         pid = provider["providerInstanceId"]
         if provider_id and provider_id != pid:
@@ -70,14 +71,26 @@ def target_for(choice, catalog, budget):
         if pid != catalog.get("inheritedProviderInstanceId") and provider.get("canRunCrossProviderChildTask") is not True:
             continue
         for item in provider["models"]:
-            if item["id"] == model:
-                matches.append((pid, item))
-    if len(matches) != 1:
-        reason = "ambiguous provider" if matches else "no runnable match in this catalog"
-        if not matches and any(p.get("omittedModels") for p in catalog["providers"]):
-            reason += " (catalog shortened, check omitted models)"
-        raise Unavailable(f"{model}: {reason}")
-    pid, item = matches[0]
+            if item["id"] != model:
+                continue
+            try:
+                matches.append(provider_target(pid, item, effort, options.copy()))
+            except Unavailable as exc:
+                failures.append(str(exc))
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise Unavailable(f"{model}: ambiguous provider")
+    if failures:
+        raise Unavailable(" / ".join(dict.fromkeys(failures)))
+    reason = "no runnable match in this catalog"
+    if any(p.get("omittedModels") for p in catalog["providers"]):
+        reason += " (catalog shortened, check omitted models)"
+    raise Unavailable(f"{model}: {reason}")
+
+
+def provider_target(pid, item, effort, options):
+    model = item["id"]
     allowed = {o["id"]: o["values"] for o in item.get("options") or []}
     notes = []
     if effort:

@@ -10,10 +10,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+from adapters import port
+
 ROOT = Path(__file__).resolve().parent
 HARNESS = {"codex": ".agents", "claude": ".claude"}
 POINTER = (
-    "\nIn T3 Code, read [the @stack adapter](T3.md) before following this skill. "
+    "\nIn T3 Code, read [the @stack adapter](T3.md) once per bundle in the current context. "
     "Apply its mapping to all linked playbooks and agent briefs.\n"
 )
 
@@ -66,6 +68,8 @@ def inventory():
 
 def render(out, skills):
     pstack = ROOT / "upstream/pstack"
+    if sources()["pstack"]["tree"] != port.TREE:
+        raise ValueError("Review adapters/port.py against the new pstack tree before building")
     for folder in ("skills", "agents", "docs"):
         shutil.copytree(pstack / folder, out / folder)
     for filename in ("README.md", "LICENSE", "plugin.json"):
@@ -74,6 +78,9 @@ def render(out, skills):
     shutil.copy2(tstack / "LICENSE", out / "LICENSE.tstack")
     shutil.copy2(ROOT / "adapters/t3.md", out / "T3.md")
     shutil.copy2(ROOT / "adapters/models.py", out / "models.py")
+    for path, (_, body) in port.edits(pstack).items():
+        (out / path).write_text(body)
+    shutil.copy2(ROOT / "adapters/worktrees.py", out / port.MODE / "scripts/worktrees.py")
     for name, pack in skills.items():
         dest = out / "skills" / name
         if pack == "tstack":
@@ -97,7 +104,8 @@ def build():
         pins = sources()
         for name in ("pstack", "tstack"):
             digest.update(pins[name]["tree"].encode())
-        for path in (ROOT / "adapters/t3.md", ROOT / "adapters/models.py", Path(__file__)):
+        for path in (ROOT / "adapters/t3.md", ROOT / "adapters/models.py", Path(__file__),
+                     ROOT / "adapters/worktrees.py", Path(port.__file__)):
             digest.update(path.read_bytes())
         bundle = builds / digest.hexdigest()[:16]
         if bundle.exists():

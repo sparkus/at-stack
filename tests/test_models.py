@@ -71,6 +71,26 @@ class Routing(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported"):
             models.resolve(self.catalog, settings, "bug-fix")
 
+    def test_shared_model_routes_to_the_only_provider_with_fast_mode(self):
+        other = provider("d", "claude-opus-5-5", "thought_level")
+        other["models"][0]["options"] = [{"id": "thought_level", "values": ["low", "medium", "high"]}]
+        self.catalog["providers"].insert(0, other)
+        self.assertEqual(models.resolve(self.catalog, {}, "bug-fix")["targets"], [{
+            "providerInstanceId": "a", "model": "claude-opus-5-5",
+            "options": {"effort": "xhigh", "fastMode": True},
+        }])
+        panel = models.resolve(self.catalog, {}, "arena runners")
+        self.assertEqual([target["providerInstanceId"] for target in panel["targets"]], ["c", "a", "b"])
+        self.assertEqual(panel["notes"], [])
+
+    def test_incompatible_providers_are_not_ambiguous(self):
+        self.opus["models"][0]["options"].pop()
+        other = provider("d", "claude-opus-5-5", "thought_level")
+        other["models"][0]["options"][0]["values"] = []
+        self.catalog["providers"].append(other)
+        with self.assertRaisesRegex(models.Unavailable, "unsupported option fastMode"):
+            models.resolve(self.catalog, {}, "bug-fix")
+
     def test_ambiguous_and_inherited(self):
         self.catalog["providers"].append(provider("d", "claude-opus-5-5", "effort"))
         with self.assertRaisesRegex(ValueError, "ambiguous"):
