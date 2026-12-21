@@ -68,6 +68,17 @@ class GeneratedPort(unittest.TestCase):
         self.assertNotIn("pull_request_merge", self.book["babysit"])
         self.assertNotIn("--force", self.book["worktree-cleanup"])
 
+    def test_optional_history_and_check_fields(self):
+        for text in (self.book["session-pickup"], self.book["worktree-cleanup"],
+                     (self.root / "skills/recall/SKILL.md").read_text(),
+                     (self.root / "skills/automate-me/SKILL.md").read_text()):
+            for phrase in ("requested history includes", "live schema", "archived: true",
+                           "coverage gap", "nextCursor"):
+                self.assertIn(phrase, text)
+        for book in ("babysit", "shipping"):
+            for phrase in ("`skipped`", "`neutral`", "separately from passes", "repository's merge rules"):
+                self.assertIn(phrase, self.book[book])
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),

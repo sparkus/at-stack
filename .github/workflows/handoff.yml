@@ -1,0 +1,46 @@
+name: Notify T3 of upstream changes
+on:
+  workflow_run:
+    workflows: ["Review upstream changes"]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  handoff:
+    if: >-
+      github.repository == 'sparkus/at-stack' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_sha == github.sha &&
+      github.event.workflow_run.conclusion == 'success' &&
+      contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event)
+    # Jog does not run workflow_run jobs for public repositories.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify comparison from main
+        id: inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          changed=$(python3 nightly.py --signal "$RUN_ID")
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "Upstream changes detected: $changed" >> "$GITHUB_STEP_SUMMARY"
+      - name: Wake T3 with a run ID only
+        if: steps.inspect.outputs.changed == 'yes'
+        env:
+          T3_URL: ${{ secrets.AT_STACK_T3_WEBHOOK }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          test -n "$T3_URL"
+          curl --proto '=https' --fail --silent --show-error --max-time 30 \
+            --retry 2 --output /dev/null --header 'Content-Type: application/json' \
+            --data "{\"run_id\":\"$RUN_ID\"}" "$T3_URL"

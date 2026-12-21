@@ -28,6 +28,9 @@ def inspect_source(name, pin, output):
             "--no-tags", "origin", old, head)
         if name == "t3code":
             paths = git(tmp, "diff", "--no-renames", "--name-status", old, head)
+            if not paths:
+                return "repository moved, files unchanged", b""
+            (output / "t3-head.txt").write_text(head + "\n")
             (output / "t3code-paths.txt").write_bytes(paths)
             names = [line.partition("\t")[2] for line in paths.decode().splitlines()]
             (output / "t3-impact.md").write_text(impact(names))
@@ -51,7 +54,7 @@ def inspect_source(name, pin, output):
 def review(output):
     inventory()
     output.mkdir(parents=True, exist_ok=False)
-    pins = sources()
+    pins = {name: pin.copy() for name, pin in sources().items()}
     lines = ["## @stack upstream review", ""]
     changes = []
     errors = []
@@ -82,6 +85,10 @@ def review(output):
     print(report)
     if errors:
         raise ValueError("Failed checks: " + ", ".join(errors))
+    # Keep the platform comparison independent of the patch to the skill trees.
+    if (output / "t3-head.txt").exists():
+        pins["t3code"]["commit"] = (output / "t3-head.txt").read_text().strip()
+    (output / "manifest.json").write_text(json.dumps(pins, indent=2) + "\n")
 
 
 if __name__ == "__main__":

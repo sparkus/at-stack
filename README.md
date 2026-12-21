@@ -108,7 +108,11 @@ Omit a role to use automatic routing. The legacy aliases `auto` and `inherit-par
 
 ## Maintenance
 
-[Review upstream changes](https://github.com/sparkus/at-stack/actions/workflows/upstream.yml) runs daily at 11:17 UTC and on manual dispatch. It prepares a review summary and a candidate patch when either skill tree changes. When T3 changes, `t3-impact.md` maps changed paths to affected skills, playbooks and suggested checks. The matches are hints for a human reviewer. The job never applies changes or updates installed links.
+[Review upstream changes](https://github.com/sparkus/at-stack/actions/workflows/upstream.yml) runs daily at 11:17 UTC and on manual dispatch. It compares the pinned skill trees, prepares a patch for changes and maps T3 paths to relevant checks. A successful main run with changes triggers a [read-only handoff](.github/workflows/handoff.yml). The handoff verifies the artifact and sends only the run ID to the configured T3 webhook. A failed or unchanged comparison never starts AI work.
+
+In a separate checkout, T3 follows the [nightly review procedure](NIGHTLY.md). Neon evaluates relevance, Astra adapts the affected workflows and Opus reviews the result independently. T3 can open or update one draft using the maintenance account. GitHub runs CI on the branch and PR. Merging and deploying remain manual. The detection job works without T3 in forks. The webhook is scoped to this repository and stored in the Actions secret `AT_STACK_T3_WEBHOOK`.
+
+GitHub hosts the public personal repository's workflows. For a Jog-enabled organization or eligible private repository, set the repository variable `AT_STACK_JOG=true` after installing Jog and verifying runner access. That routes pushes and upstream comparisons to Jog. Pull requests and the handoff stay on GitHub. Unset the variable to restore GitHub runners.
 
 [The source manifest](sources.json) records exact upstream commits and Git tree IDs. The T3 revision is a comparison point for reviewing platform changes. Run `python3 stack.py updates` to check all three repository heads without replacing any files. A change to cursor/plugins can be outside pstack. See [the maintenance guide](CONTRIBUTING.md) before updating a pin.
 

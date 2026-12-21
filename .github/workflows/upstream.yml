@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   review:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.AT_STACK_JOG == 'true' && (github.repository_visibility == 'private' || github.event.repository.owner.type == 'Organization') && 'jog' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -17,6 +17,10 @@ jobs:
           persist-credentials: false
       - name: Compare the pinned sources
         run: python3 maintenance.py upstream-review
+      - name: Verify the baseline before handing off changes
+        run: |
+          python3 audit.py --check
+          python3 -m unittest discover -s tests
       - name: Publish summary
         if: always() && hashFiles('upstream-review/review.md') != ''
         run: cat upstream-review/review.md >> "$GITHUB_STEP_SUMMARY"

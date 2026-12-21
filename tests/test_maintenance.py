@@ -60,6 +60,8 @@ class Maintenance(unittest.TestCase):
         self.assertNotIn("skills/make-bot-ui", report)
         self.assertIn(report.strip(), (self.output / "review.md").read_text())
         self.assertEqual(self.pin, before)
+        manifest = json.loads((self.output / "manifest.json").read_text())
+        self.assertEqual(manifest["t3code"]["commit"], self.git("rev-parse", "HEAD"))
         self.assertFalse((self.output / "snapshots.patch").exists())
 
     def test_unknown_t3_changes_still_get_reviewed(self):
@@ -99,4 +101,5 @@ class Maintenance(unittest.TestCase):
         report = (self.output / "review.md").read_text()
         self.assertIn("check failed", report)
         self.assertIn("**t3code** unchanged", report)
+        self.assertFalse((self.output / "manifest.json").exists())
         self.assertFalse((self.output / "snapshots.patch").exists())
