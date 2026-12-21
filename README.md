@@ -84,11 +84,11 @@ No setup file is required. The [T3 adapter](adapters/t3.md) tells the agent to p
 
 | Work | Automatic preference order |
 | --- | --- |
-| Long-running orchestration | Orchestrator (Neon), Gemini Neon, Astra, Opus Fast |
-| Coding and visualization | Astra, Opus Fast, standard Opus, Gemini Neon |
-| Judgment, prose and verification | Opus Fast, Astra, Gemini Neon |
-| Arena and Interrogate | Keep the upstream panel. Astra can fill one seat when fewer than two remain. |
-| Cross-judge | Try the upstream pool, then Astra. Require a known vendor different from the parent’s. |
+| Long-running orchestration | Orchestrator (Neon), Gemini Neon, Opus 5.6, Astra, Opus 5.5 Fast, standard Opus 5.5 |
+| Coding, visualization, judgment and prose | Opus 5.6, Astra, Opus 5.5 Fast, standard Opus 5.5, Gemini Neon |
+| Swarm workers and verification | Same order as coding, starting at high effort instead of xhigh |
+| Arena and Interrogate | Fable, Opus 5.6 and Gemini Neon. Opus 5.5 Fast can cover the Opus seat. Astra can fill one seat when fewer than two remain. |
+| Cross-judge | Opus 5.6, Opus 5.5 Fast, Gemini Neon, Astra. Require a known vendor different from the parent’s. |
 
 The lead selection is a recommendation for starting or assigning work. The active chat keeps its model. The dedicated Neon orchestrator uses its native settings. The selector checks delegation permissions, model IDs and supported options. It reports skipped choices and ambiguous providers. Catalog availability alone cannot confirm that a request will run.
 
@@ -110,7 +110,7 @@ Omit a role to use automatic routing. The legacy aliases `auto` and `inherit-par
 
 [Review upstream changes](https://github.com/sparkus/at-stack/actions/workflows/upstream.yml) runs daily at 11:17 UTC and on manual dispatch. It compares the pinned skill trees, prepares a patch for changes and maps T3 paths to relevant checks. A successful main run with changes triggers a [read-only handoff](.github/workflows/handoff.yml). The handoff verifies the artifact and sends only the run ID to the configured T3 webhook. A failed or unchanged comparison never starts AI work.
 
-In a separate checkout, T3 follows the [nightly review procedure](NIGHTLY.md). Neon evaluates relevance, Astra adapts the affected workflows and Opus reviews the result independently. T3 can open or update one draft using the maintenance account. GitHub runs CI on the branch and PR. Merging and deploying remain manual. The detection job works without T3 in forks. The webhook is scoped to this repository and stored in the Actions secret `AT_STACK_T3_WEBHOOK`.
+In a separate checkout, T3 follows the [nightly review procedure](NIGHTLY.md). Neon evaluates relevance, Opus 5.6 adapts the affected workflows and Astra reviews the result independently. T3 can open or update one draft using the maintenance account. GitHub runs CI on the branch and PR. Merging and deploying remain manual. The detection job works without T3 in forks. The webhook is scoped to this repository and stored in the Actions secret `AT_STACK_T3_WEBHOOK`.
 
 GitHub hosts the public personal repository's workflows. For a Jog-enabled organization or eligible private repository, set the repository variable `AT_STACK_JOG=true` after installing Jog and verifying runner access. That routes pushes and upstream comparisons to Jog. Pull requests and the handoff stay on GitHub. Unset the variable to restore GitHub runners.
 

@@ -1,5 +1,7 @@
 """Reviewed edits indexed by original line number in the pinned pstack tree."""
 
+from .models import upgrade_opus
+
 TREE = "defc4895e1ba72b7192d051a9560ee9d0c6ad363"
 MODE = "skills/poteto-mode"
 CLEAN = "Use `deslop` if installed, otherwise run `unslop` and disclose the substitution."
@@ -184,8 +186,10 @@ def edits(root):
         "assignment. Follow the T3 parallel work rules for each dispatch. Use `delegate_task` "
         "for permitted overflow, other providers, separate worktrees, background "
         "work or settings requiring it. Follow the returned `next`.")
-    put(90, "- " + LEAD + "\n- Code and visualization prefer Astra, then Opus, then Gemini Neon. "
-        + VISUAL + "\n- Judgment, prose and verification keep their upstream Opus preferences.")
+    put(90, "- " + LEAD + "\n- Prefer Opus 5.6 for code, visualization, judgment and prose. "
+        + VISUAL + "\n- Use the swarm worker route for verification and mechanical edits.", 91)
+    put(92, upgrade_opus(lines[91].rstrip()))
+    sub(94, "two Opus 5.5 xhigh runs", "two Opus 5.6 xhigh runs")
     put(96, lines[95].split("Opus 5.5 always")[0] + "Use only supported effort levels. "
         "The dedicated Neon orchestrator uses its own settings. For verification use "
         "`swarm workers`. Never retry a rejected target unchanged. Check catalog completeness "
@@ -207,20 +211,22 @@ def edits(root):
     put(14, "Use `orchestrator_capabilities` per the host rules. Confirm runnable providers, "
         "model IDs, effort and fast mode with `models.py` per [T3](T3.md). Check omitted "
         "models before reporting a gap. Preserve `auto` and `inherit-parent` aliases.")
-    put(18, "Use the automatic plan as the starting point. Step 5 records pstack's original "
+    put(18, "Use the automatic plan as the starting point. Step 5 records @stack's adapted "
         "role table. @stack also accepts `orchestration` and `visualization`. Read `budget` and `roles` from " + CONFIG +
         " if present. List retired roles and omit them on confirmation. Apply the following "
         "migration rules only to a legacy rule the user asked to import. Preserve current "
         "JSON overrides and exact targets.")
+    put(26, upgrade_opus(lines[25].rstrip()))
     for n in (32, 40):
         sub(n, "Prefer AskQuestion over free text.", "Use the host's multiple-choice prompt.")
     sub(38, "Families are the ones Phase A of the **arena** skill defines, so Fable is its own family.",
         "Distinguish Fable, Opus and Gemini families by model ID. Apply the following adjustments "
         "only to the displayed effective choices. Keep the original effort in stored slugs so "
         "`models.py` applies the budget exactly once. Explicit targets keep their final options.")
-    sub(38, "Opus 5.5 always runs its `-fast` slug, so every Opus 5.5 value ends in `-fast`.",
-        "Prefer Opus Fast. Automatic coding and visualization routes can use standard Opus "
-        "if Fast is unavailable. Keep explicit Fast requests pinned.")
+    put(38, lines[37].split("So `medium` turns")[0] +
+        "For example, `medium` turns `claude-opus-5-6-xhigh` into `claude-opus-5-6-high`. "
+        "Use standard Opus 5.6. Keep explicit Fast requests pinned. Each panel seat starts "
+        "at its own listed effort before applying the budget.")
     put(44, "Resolve the proposed configuration for every role. Inspect all notes, skipped seats, "
         "vendor checks and effort changes before saving. Ask again if a chosen target is unavailable.")
     put(46, "### 5. Save the confirmed choices")
@@ -228,8 +234,10 @@ def edits(root):
         'live catalog with `models.py --config <private-file> --role "<role>"`. Replace the '
         'file atomically. Use arrays even for one choice. Omit unchanged roles. For example '
         '`{"budget":"medium","roles":{"bug-fix":["inherit-parent"]}}`. The reference below '
-        'is the upstream default table used by the resolver. Do not save it as JSON.')
+        'shows the preferred models before availability checks. Do not save it as JSON.')
     put(51, "# auto and inherit-parent use the parent selection. Keep alias seats in panels.", 56)
+    for n in range(59, 68):
+        put(n, upgrade_opus(lines[n - 1].rstrip()))
     put(72, "Report the saved path and choices. The resolver reads them on the next invocation.")
     lines, put, sub = edit("arena", "agents models worktrees")
     put(17, "3. Resolve `models.py --role 'arena runners'` with the T3 catalog. Report any "

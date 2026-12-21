@@ -19,7 +19,9 @@ def provider(pid, model, knob):
 
 class Routing(unittest.TestCase):
     def setUp(self):
-        self.opus = provider("a", "claude-opus-5-5", "effort")
+        self.opus = provider("a", "claude-opus-5-6", "effort")
+        self.opus["models"][0]["options"].pop()  # T3 offers effort without Fast.
+        self.previous = provider("old", "claude-opus-5-5", "effort")
         self.gemini = provider("b", "gemini-4-neon", "thought_level")
         self.fable = provider("c", "claude-fable-5-2", "effort")
         self.catalog = {"inheritedModel": "gpt-example", "inheritedProviderInstanceId": "local",
@@ -37,7 +39,7 @@ class Routing(unittest.TestCase):
 
     def test_budget_and_supported_effort(self):
         choice = models.resolve(self.catalog, {"budget": "small"}, "bug-fix")["targets"][0]
-        self.assertEqual(choice["options"], {"effort": "medium", "fastMode": True})
+        self.assertEqual(choice["options"], {"effort": "medium"})
         self.gemini["models"][0]["options"][0]["values"] = ["medium", "high"]
         panel = models.resolve(self.catalog, {}, "arena runners")
         self.assertEqual(panel["targets"][-1]["options"], {"thought_level": "high"})
@@ -73,31 +75,33 @@ class Routing(unittest.TestCase):
             models.resolve(self.catalog, settings, "bug-fix")
 
     def test_shared_model_routes_to_the_only_provider_with_fast_mode(self):
+        self.catalog["providers"][0] = self.previous
         other = provider("d", "claude-opus-5-5", "thought_level")
         other["models"][0]["options"] = [{"id": "thought_level", "values": ["low", "medium", "high"]}]
         self.catalog["providers"].insert(0, other)
         self.assertEqual(models.resolve(self.catalog, {}, "bug-fix")["targets"], [{
-            "providerInstanceId": "a", "model": "claude-opus-5-5",
+            "providerInstanceId": "old", "model": "claude-opus-5-5",
             "options": {"effort": "xhigh", "fastMode": True},
         }])
         panel = models.resolve(self.catalog, {}, "arena runners")
-        self.assertEqual([target["providerInstanceId"] for target in panel["targets"]], ["c", "a", "b"])
-        self.assertEqual(panel["notes"], [])
+        self.assertEqual([target["providerInstanceId"] for target in panel["targets"]], ["c", "old", "b"])
+        self.assertIn("claude-opus-5-6", panel["notes"][0])
 
     def test_incompatible_providers_are_not_ambiguous(self):
-        self.opus["models"][0]["options"].pop()
+        self.catalog["providers"][0] = self.previous
+        self.previous["models"][0]["options"].pop()
         other = provider("d", "claude-opus-5-5", "thought_level")
         other["models"][0]["options"][0]["values"] = []
         self.catalog["providers"].append(other)
         with self.assertRaisesRegex(models.Unavailable, "unsupported option fastMode"):
-            models.resolve(self.catalog, {"roles": {"bug-fix": models.defaults()["bug-fix"]}}, "bug-fix")
+            models.resolve(self.catalog, {"roles": {"bug-fix": ["claude-opus-5-5-xhigh-fast"]}}, "bug-fix")
         result = models.resolve(self.catalog, {}, "bug-fix")
         self.assertEqual(result["targets"][0]["options"], {"effort": "xhigh"})
         self.assertIn("unsupported option fastMode", " ".join(result["notes"]))
 
     def test_auto_reacts_to_catalog_without_writing_configuration(self):
         astra = provider("d", "gpt-6.3-astra", "reasoningEffort")
-        self.catalog["providers"].append(astra)
+        self.catalog["providers"].extend([astra, self.previous])
         self.gemini["models"].append({"id": "gemini-pro-orchestrator-neon", "options": None})
         with tempfile.TemporaryDirectory() as home:
             def run():
@@ -110,17 +114,23 @@ class Routing(unittest.TestCase):
             self.assertEqual(len(full["ready"]), 11)
             self.assertEqual(full["ready"]["orchestration"]["targets"], [{
                 "providerInstanceId": "b", "model": "gemini-pro-orchestrator-neon", "options": {}}])
-            for role in models.CODING | {"visualization"}:
+            for role in ("feature, refactoring", "bug-fix", "perf-issue", "hillclimb",
+                         "visualization", "judgment and prose", "swarm workers"):
                 self.assertEqual(full["ready"][role]["targets"], [{
-                    "providerInstanceId": "d", "model": "gpt-6.3-astra",
-                    "options": {"reasoningEffort": "xhigh"}}])
-            self.assertEqual(len(full["ready"]["arena runners"]["targets"]), 3)
+                    "providerInstanceId": "a", "model": "claude-opus-5-6",
+                    "options": {"effort": "high" if role == "swarm workers" else "xhigh"}}])
+            for role in models.PANELS:
+                self.assertEqual([t["model"] for t in full["ready"][role]["targets"]],
+                                 ["claude-fable-5-2", "claude-opus-5-6", "gemini-4-neon"])
+            self.assertEqual(full["ready"][models.JUDGE]["targets"][0]["model"], "claude-opus-5-6")
+            self.opus["canRunChildTask"] = False
+            self.assertEqual(run()["ready"]["bug-fix"]["targets"][0]["model"], models.ASTRA)
             astra["canRunCrossProviderChildTask"] = False
             self.gemini["models"].pop()
             limited = run()["ready"]
             self.assertEqual(limited["orchestration"]["targets"][0]["model"], "gemini-4-neon")
             self.assertEqual(limited["bug-fix"]["targets"][0]["model"], "claude-opus-5-5")
-            self.opus["canRunChildTask"] = False
+            self.previous["canRunChildTask"] = False
             self.assertEqual(run()["ready"]["bug-fix"]["targets"][0]["model"], "gemini-4-neon")
             self.assertFalse((Path(home) / ".config/at-stack/roles.json").exists())
 
@@ -139,7 +149,7 @@ class Routing(unittest.TestCase):
             ready = models.plan(self.catalog, config)["ready"]
             for role, route in ready.items():
                 self.assertEqual(route, models.resolve(self.catalog, config, role))
-            self.assertEqual(ready["bug-fix"]["targets"][0]["options"]["reasoningEffort"], effort)
+            self.assertEqual(ready["bug-fix"]["targets"][0]["options"]["effort"], effort)
 
     def test_empty_or_short_catalog_cannot_invent_routes(self):
         self.catalog["providers"] = []
@@ -156,7 +166,32 @@ class Routing(unittest.TestCase):
         result = models.plan(self.catalog, config)
         self.assertEqual(set(result["blocked"]), {"visualization"})
         self.assertEqual(result["ready"]["orchestration"]["targets"], [{}])
-        self.assertEqual(result["ready"]["feature, refactoring"]["targets"][0]["model"], models.ASTRA)
+        self.assertEqual(result["ready"]["feature, refactoring"]["targets"][0]["model"], models.OPUS)
+
+    def test_automatic_upgrade_leaves_user_pins_alone(self):
+        self.catalog["providers"].extend([provider("d", models.ASTRA, "reasoningEffort"), self.previous])
+        config = {"roles": {"bug-fix": ["gpt-6.3-astra-xhigh"],
+                            "arena runners": ["claude-opus-5-5-high-fast", "gemini-4-neon-high"]}}
+        ready = models.plan(self.catalog, config)["ready"]
+        self.assertEqual(ready["bug-fix"]["targets"][0]["model"], models.ASTRA)
+        self.assertEqual(ready["arena runners"]["targets"][0]["model"], "claude-opus-5-5")
+        self.previous["canRunChildTask"] = False
+        self.assertIn("arena runners", models.plan(self.catalog, config)["blocked"])
+
+    def test_opus_leads_only_when_neon_is_unavailable(self):
+        self.catalog["providers"].append(provider("d", models.ASTRA, "reasoningEffort"))
+        self.gemini["canRunChildTask"] = False
+        route = models.resolve(self.catalog, {}, "orchestration")
+        self.assertEqual(route["targets"][0]["model"], "claude-opus-5-6")
+
+    def test_generated_recommendations_match_automatic_defaults(self):
+        skills = stack.build() / "skills"
+        for name in ("poteto-mode", "setup-pstack"):
+            text = (skills / name / "SKILL.md").read_text()
+            self.assertIn("claude-opus-5-6-high", text)
+            self.assertNotIn("claude-opus-5-5", text)
+            self.assertNotIn("Opus 5.5", text)
+            self.assertNotIn("prefer Astra", text)
 
     def test_astra_can_complete_a_panel_and_judge_another_vendor(self):
         self.catalog["providers"] = [self.opus, provider("d", models.ASTRA, "reasoningEffort")]
@@ -168,7 +203,7 @@ class Routing(unittest.TestCase):
         self.assertIn(models.JUDGE, models.plan(self.catalog, {})["blocked"])
 
     def test_ambiguous_and_inherited(self):
-        self.catalog["providers"].append(provider("d", "claude-opus-5-5", "effort"))
+        self.catalog["providers"].append(provider("d", "claude-opus-5-6", "effort"))
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             models.resolve(self.catalog, {}, "bug-fix")
         config = {"roles": {"bug-fix": ["inherit-parent"]}}

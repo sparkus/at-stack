@@ -11,11 +11,16 @@ BUDGET = {"large": 0, "medium": 1, "small": 2}
 JUDGE = "arena cross-judge pool"
 PANELS = {"arena runners", "interrogate reviewers"}
 CONFIG = Path.home() / ".config/at-stack/roles.json"
+OPUS = "claude-opus-5-6"
 ASTRA = "gpt-6.3-astra"
 NEON = "gemini-4-neon"
 LEAD = "gemini-pro-orchestrator-neon"
-CODING = {"feature, refactoring", "bug-fix", "perf-issue", "hillclimb"}
 EXTRA = ("orchestration", "visualization")
+
+
+def upgrade_opus(text):
+    """Translate the pinned pstack defaults until upstream adopts Opus 5.6."""
+    return re.sub(r"claude-opus-5-5-(xhigh|high)-fast", OPUS + r"-\1", text)
 
 
 def defaults():
@@ -26,7 +31,7 @@ def defaults():
     _, marker, tail = text.partition("# budget: large (xhigh)\n")
     if not marker:
         raise ValueError("Review the role table in setup-pstack")
-    example = tail.split("\n```")[0]
+    example = upgrade_opus(tail.split("\n```")[0])
     roles = {}
     for line in example.splitlines():
         role, values = line.split(": ", 1)
@@ -42,16 +47,16 @@ def vendor(model):
 
 
 def automatic_choices(roles, role):
-    """Rank solo work. Keep upstream reviewers first."""
+    """Rank solo work. Keep one Opus seat per panel."""
     if role in PANELS or role == JUDGE:
         return [*roles[role], ASTRA + "-high"]
     opus = roles["feature, refactoring" if role in EXTRA else role][0]
+    effort = opus.rsplit("-", 1)[1]
+    previous = "claude-opus-5-5-" + effort
+    choices = [opus, ASTRA + "-" + effort, previous + "-fast", previous]
     if role == "orchestration":
-        return [LEAD, NEON + "-high", ASTRA + "-high", opus]
-    if role in CODING or role == "visualization":
-        return [ASTRA + "-xhigh", opus, opus.removesuffix("-fast"), NEON + "-xhigh"]
-    effort = "high" if role == "swarm workers" else "xhigh"
-    return [opus, ASTRA + "-" + effort, NEON + "-" + effort]
+        return [LEAD, NEON + "-high", *choices]
+    return [*choices, NEON + "-" + effort]
 
 
 class Unavailable(ValueError):
@@ -151,12 +156,18 @@ def resolve_role(catalog, roles, budget, custom, role):
         reserve = role in PANELS and role not in custom and index == len(roles[role])
         if reserve and len(targets) >= 2:
             break
-        try:
-            target, changes = target_for(choice, catalog, budget)
-        except Unavailable as exc:
-            if role != JUDGE and role in custom:
-                raise
-            notes.append(str(exc))
+        candidates = [choice]
+        if role not in custom and role in PANELS | {JUDGE} and choice == OPUS + "-high":
+            candidates.append("claude-opus-5-5-high-fast")
+        for candidate in candidates:
+            try:
+                target, changes = target_for(candidate, catalog, budget)
+                break
+            except Unavailable as exc:
+                if role != JUDGE and role in custom:
+                    raise
+                notes.append(str(exc))
+        else:
             continue
         if role == JUDGE:
             parent = catalog.get("inheritedModel")
