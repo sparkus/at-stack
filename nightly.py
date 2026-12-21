@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -109,6 +110,13 @@ def check_candidate(root, pending, manifest):
     return tree
 
 
+def receipt(key):
+    # T3 gives each event a fresh worktree. Only completed decisions are shared.
+    common = subprocess.check_output(["git", "rev-parse", "--git-common-dir"],
+                                     cwd=ROOT, text=True).strip()
+    return ROOT / common / "at-stack-reviews" / (key + ".json")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -119,14 +127,19 @@ def main():
     if args.record or args.validate:
         pending = STATE / "pending.json"
         item = json.loads(pending.read_text())
+        manifest = (STATE / str(item["run"]) / "manifest.json").read_bytes()
+        if hashlib.sha256(item["head"].encode() + manifest).hexdigest() != item["key"]:
+            raise ValueError("Prepared comparison changed")
         if args.validate:
-            manifest = (STATE / str(item["run"]) / "manifest.json").read_bytes()
-            if hashlib.sha256(item["head"].encode() + manifest).hexdigest() != item["key"]:
-                raise ValueError("Prepared comparison changed")
             print(check_candidate(ROOT, item, json.loads(manifest)))
             return
         item["outcome"] = args.record
-        (STATE / "last.json").write_text(json.dumps(item) + "\n")
+        path = receipt(item["key"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            saved = Path(tmp) / "decision"
+            saved.write_text(json.dumps(item) + "\n")
+            saved.replace(path)
         pending.unlink()
         print(item)
         return
@@ -140,7 +153,7 @@ def main():
         print("No upstream changes")
         return
     key = hashlib.sha256(head.encode() + files["manifest.json"]).hexdigest()
-    last = STATE / "last.json"
+    last = receipt(key)
     if last.exists() and json.loads(last.read_text())["key"] == key:
         print("Already reviewed this comparison")
         return
