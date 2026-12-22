@@ -79,6 +79,32 @@ class GeneratedPort(unittest.TestCase):
             for phrase in ("`skipped`", "`neutral`", "separately from passes", "repository's merge rules"):
                 self.assertIn(phrase, self.book[book])
 
+    def test_t3_moved_threads_compaction_pr_list_note_and_html_rules(self):
+        guide = (self.root / "T3.md").read_text()
+        skill = {name: (self.root / f"skills/{name}/SKILL.md").read_text()
+                 for name in ("recall", "automate-me", "reflect", "show-me-your-work")}
+        cleanup = self.book["worktree-cleanup"]
+        for text in (guide, self.book["session-pickup"], cleanup, skill["recall"], skill["automate-me"]):
+            for phrase in ("`movedTo`", "local status and settled state", "stale",
+                           "`movedTo.environmentId`", "`movedTo.threadId`", "when authorized"):
+                self.assertIn(phrase, text)
+        for text in (guide, skill["reflect"], skill["show-me-your-work"]):
+            self.assertIn("get `currentThreadId` from `t3_thread_list`", text)
+            self.assertIn("never read a harness transcript file, even if a compaction summary "
+                          "names one", text)
+        for text in (guide, cleanup):
+            self.assertRegex(text, r"`pull_request_list`[^.]*`query`")
+            self.assertRegex(text, r"`pull_request_list`[^.]*`nextCursor`")
+        self.assertIn("any `note` returned by `pull_request_list`", guide)
+        self.assertIn("match returned entries manually for affected hosts", guide)
+        self.assertIn("verifying entries manually", cleanup)
+        self.assertIn("if `note` says a host did not apply `query`", cleanup)
+        for text in (guide, self.book["prototype"]):
+            self.assertIn("`vh`/`vb`/`vmax` or their `s`/`d`/`l` variants", text)
+            self.assertIn("no `height:100%` on `html`/`body`", text)
+        for phrase in ("`data:`", "`full-access`"):
+            self.assertIn(phrase, guide)
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),

@@ -69,6 +69,12 @@ class Maintenance(unittest.TestCase):
         self.assertIn("manually", report)
         self.assertNotIn("skills/", report)
 
+    def test_html_toolkit_changes_route_to_visuals(self):
+        report = maintenance.impact(["apps/server/src/mcp/toolkits/html/tools.ts"])
+        self.assertIn("### visuals", report)
+        self.assertIn("skills/poteto-mode/playbooks/prototype.md", report)
+        self.assertIn("skills/ketchup/SKILL.md", report)
+
     def test_patch_applies_and_reproduces_exact_tree(self):
         before = json.dumps({"pstack": self.pin}, indent=2) + "\n"
         (self.root / "sources.json").write_text(before)

@@ -56,7 +56,7 @@ CHECKS = {
                 "Check preview and device tool availability before changing proof instructions."),
     "skills": (r"skills?|harness|agentinstructions",
                "Verify both project installations and resolve the real bundle path."),
-    "visuals": (r"html[_-]?(preview|render)|artifactpreview",
+    "visuals": (r"html[_-]?(preview|render)|toolkits/html/|artifactpreview",
                 "Check HTML rendering and the evidence boundary for interactions."),
 }
 LEFTOVERS = re.compile(
