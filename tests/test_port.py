@@ -105,6 +105,39 @@ class GeneratedPort(unittest.TestCase):
         for phrase in ("`data:`", "`full-access`"):
             self.assertIn(phrase, guide)
 
+    def test_t3_pr_approvals_gitlab_automerge_action_required_and_expired_output(self):
+        guide = (self.root / "T3.md").read_text()
+        babysit, shipping = self.book["babysit"], self.book["shipping"]
+        for text in (guide, babysit, shipping):
+            self.assertRegex(text, r"When (`pull_request_read` returns `currentApprovers`|"
+                                   r"`currentApprovers` is returned), use it for current approvals "
+                                   r"alongside incomplete comment history")
+            self.assertRegex(text, r"[Oo]n `APPROVED` comments, treat `approvalConfirmed: true` as "
+                                   r"current, `approvalConfirmed: false` as history only, and an "
+                                   r"omitted `approvalConfirmed` as unconfirmed unless verified "
+                                   r"separately")
+            self.assertNotIn("`currentApprovers` or `approvalConfirmed`", text)
+        self.assertIn('`pull_request_read` with `include: ["checks","comments"]`', guide)
+        self.assertIn('`pull_request_read` (`include: ["checks","comments"]`)', shipping)
+        self.assertIn('`pull_request_read` with `include: ["checks","threads","comments"]`', babysit)
+        for text in (guide, shipping):
+            self.assertRegex(text, r"[Oo]n GitLab, a later push cancels auto-merge, so "
+                                   r"re-check `pull_request_read` after pushing")
+        for text in (babysit, shipping):
+            self.assertIn("approval-blocked (`action-required`) checks separately from passes", text)
+        skills = [(self.root / f"skills/{name}/SKILL.md").read_text()
+                  for name in ("recall", "automate-me", "reflect", "show-me-your-work")]
+        books = [self.book[name] for name in ("session-pickup", "worktree-cleanup", "eval")]
+        for text in (guide, *books, *skills):
+            self.assertRegex(text, r"`outputExpired: true`[^.]*\bdeleted\b[^.]*history")
+            self.assertRegex(text, r"re-fetching `itemId` will not recover|"
+                                   r"cannot be recovered by re-fetching `itemId`")
+        for text in (guide, *books[:2], *skills[:2]):
+            self.assertIn("disclose the gap", text)
+        self.assertIn("disclose gaps", skills[3])
+        for text in (books[2], skills[2]):
+            self.assertRegex(text, r"(Mark|Report) missing evidence")
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),

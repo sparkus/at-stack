@@ -42,7 +42,7 @@ CHECKS = {
                "Compare catalog flags and option names with adapters/models.py. Check ready and blocked roles with --auto."),
     "worktrees": (r"worktree|workspace(strategy|handoff)|gitmanager",
                   "Check checkout base, unpublished changes, detached trees and thread ownership."),
-    "history": (r"thread(list|search|read|history|activity)|transcript|projectionmaintenance|threadsubagents",
+    "history": (r"thread(list|search|read|history|activity)|toolkits/thread/|transcript|projectionmaintenance|threadsubagents",
                 "Check project filters, pagination, truncated items and child visibility."),
     "pr": (r"pull[-_]?request|prwatch|reviewthread|forge|githubservice",
            "Check thread replies, watcher ownership, merge preconditions and readback."),
