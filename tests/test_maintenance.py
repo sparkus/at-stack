@@ -81,6 +81,15 @@ class Maintenance(unittest.TestCase):
         self.assertIn("skills/recall/SKILL.md", report)
         self.assertIn("skills/poteto-mode/playbooks/session-pickup.md", report)
 
+    def test_merge_request_and_merged_list_page_route_to_pr(self):
+        paths = ["apps/server/src/sourceControl/mergedListPage.ts",
+                 "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.ts"]
+        for changed in (paths, *([path] for path in paths)):
+            report = maintenance.impact(changed)
+            self.assertIn(f"### pr ({len(changed)} changed paths)", report)
+            self.assertIn("skills/poteto-mode/playbooks/babysit.md", report)
+            self.assertIn("skills/poteto-mode/playbooks/worktree-cleanup.md", report)
+
     def test_patch_applies_and_reproduces_exact_tree(self):
         before = json.dumps({"pstack": self.pin}, indent=2) + "\n"
         (self.root / "sources.json").write_text(before)

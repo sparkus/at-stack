@@ -138,6 +138,38 @@ class GeneratedPort(unittest.TestCase):
         for text in (books[2], skills[2]):
             self.assertRegex(text, r"(Mark|Report) missing evidence")
 
+    def test_t3_pr_read_cursors_patch_file_list_cap_compact_rows_and_schedule_wait(self):
+        guide = (self.root / "T3.md").read_text()
+        babysit, cleanup = self.book["babysit"], self.book["worktree-cleanup"]
+        autonomous = self.book["autonomous-run"]
+        for text in (guide, babysit, self.book["shipping"]):
+            self.assertIn("`passedAndSkippedRunsCursor` as `cursor` when present", text)
+        for text in (guide, babysit):
+            self.assertRegex(text, r"shortened bot comment [^.]*`fullTextCursor`[^.]* as `cursor`")
+        self.assertRegex(guide, r"returns `diff\.patchFile`.*read `patchFile` directly")
+        for phrase in ("`diff.files`", "`(not in the patch)`", "`diff.truncated`",
+                       "`diff.nextCursor`"):
+            self.assertIn(phrase, guide)
+        # The list note can report more PRs without naming a cursor, so the rule must not need one.
+        self.assertRegex(guide, r"`note` [^.]*has more PRs [^.]*`nextCursor` is null or skips")
+        self.assertRegex(guide, r"has more PRs [^.]*narrower list [^.]*`query`, `state`"
+                                r"[^.]*higher `limit` up to 100")
+        self.assertRegex(cleanup, r"whenever `note` [^.]*has more PRs[^.]*`nextCursor` is null")
+        self.assertRegex(cleanup, r"narrower filters [^.]*higher `limit` up to 100"
+                                  r"[^.]*holding affected paths[^.]*has more PRs")
+        for text in (guide, cleanup):
+            for fields in (r"`settledAt`/`snoozedUntil`",
+                           r"omit unset [^.]*`pinned` or absent `parentThreadId`"):
+                self.assertRegex(text, r"[Aa]gent `t3_thread_list` rows [^.]*" + fields)
+        self.assertRegex(guide, r"`t3_project_list` [^.]*compact rows[^.]*`t3_project_read`")
+        for text in (guide, autonomous):
+            self.assertIn("`schedule_task` only when the user explicitly asks", text)
+        self.assertRegex(guide, r"never create a scheduled task to watch or wait [^.]*report back"
+                                r"[^.]*wait in the current session")
+        self.assertRegex(autonomous, r"report back, wait in this session rather than [^.]*"
+                                     r"`schedule_task`")
+        self.assertNotIn("Use `schedule_task` for requested recurring work", guide)
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),

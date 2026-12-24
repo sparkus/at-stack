@@ -44,7 +44,7 @@ CHECKS = {
                   "Check checkout base, unpublished changes, detached trees and thread ownership."),
     "history": (r"thread(list|search|read|history|activity)|toolkits/thread/|transcript|projectionmaintenance|threadsubagents",
                 "Check project filters, pagination, truncated items and child visibility."),
-    "pr": (r"pull[-_]?request|prwatch|reviewthread|forge|githubservice",
+    "pr": (r"pull[-_]?request|merge[-_]?request|mergedlistpage|prwatch|reviewthread|forge|githubservice",
            "Check thread replies, watcher ownership, merge preconditions and readback."),
     "ci": (r"ci[_-]?(logs|rerun)|checkrun|checksuite|pull[-_]?request|prwatch",
            "Exercise a pending check, a single flake retry and a failing check."),

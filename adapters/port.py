@@ -26,8 +26,10 @@ SURFACE = ("Exercise the requested surface under [T3](T3.md). For requested brow
            "command, then `device_screenshot`. Run the actual CLI for terminal workflows. "
            "Report any unavailable surface as unverified.")
 CHECKS = ("When `pull_request_read` reports `skipped`, `neutral` or `action-required`, inspect "
-          "the individual checks. Report skipped, neutral and approval-blocked (`action-required`) "
-          "checks separately from passes. Apply the repository's merge rules.")
+          "the individual checks (follow `passedAndSkippedRunsCursor` as `cursor` when present "
+          "to list omitted passed, skipped and neutral runs). Report skipped, neutral and "
+          "approval-blocked (`action-required`) checks separately from passes. Apply the "
+          "repository's merge rules.")
 APPROVALS = ("When `pull_request_read` returns `currentApprovers`, use it for current "
              "approvals alongside incomplete comment history. On `APPROVED` comments, treat "
              "`approvalConfirmed: true` as current, `approvalConfirmed: false` as history "
@@ -72,6 +74,8 @@ def edits(root):
     sub(5, "loops", "continues")
     put(6, '- Use `pull_request_read` with `include: ["checks","threads","comments"]`. Record '
         '`headSha` and `baseBranch`. ' + CHECKS + ' ' + APPROVALS + ' Follow comment pagination. '
+        'When a shortened bot comment includes `fullTextCursor`, pass it as `cursor` to read the '
+        'full body when needed. '
         'Link a takeover or push immediately with `link_pull_request`. '
         'Keep `check` read-only. In `threads-only` skip CI work. In `drive` use `ci_logs` '
         'to classify a failure, `ci_rerun` once for a proven flake, and verify the new head '
@@ -129,9 +133,11 @@ def edits(root):
     lines, put, sub = edit("@autonomous-run", "models schedules pr")
     put(3, lines[2].rstrip() + " " + LEAD)
     put(6, "2. Continue while useful work is available. For pending PR checks or reviews, "
-        + WAIT + " For other requested future checks use `schedule_task` "
-        "with the predicate, checkpoint and stop rule. Reuse the returned `scheduledTaskId` "
-        "and set `enabled: false` on completion or stop. Report the next run time.")
+        + WAIT + " To watch other in-session events and report back, wait in this session "
+        "rather than calling `schedule_task`. Use `schedule_task` only when the user "
+        "explicitly asks to schedule future or recurring checks, with the predicate, "
+        "checkpoint and stop rule; reuse the returned `scheduledTaskId`, set "
+        "`enabled: false` on completion or stop, and report the next run time.")
     sub(9, " or use `AskQuestion`", "")
     for role, number in (("bug-fix", 9), ("feature", 12), ("refactoring", 11),
                          ("perf-issue", 17), ("hillclimb", 12)):
@@ -403,12 +409,17 @@ def edits(root):
         "from this skill. Verify the intended base is current. Compare `t3_worktree_status` "
         "and all pages of `t3_worktree_list` to the Git paths. Git also sees detached trees.")
     put(4, "2. Treat the report as evidence only. " + HISTORY + " Cross-check active, pinned "
-        "and child usage by path and branch, including sibling worktrees. Ask for missing "
-        "pin evidence. Hold every unknown or in-use path.")
-    put(5, "3. Use `pull_request_list` (following `nextCursor`, and verifying entries manually "
-        "if `note` says a host did not apply `query`) and `pull_request_read` to confirm branch, "
-        "head, merged state and base. Hold open PRs, unmerged commits, detached, locked, main "
-        "and current trees. Recheck status, HEAD and thread usage immediately before removal.")
+        "and child usage by path and branch, including sibling worktrees (agent "
+        "`t3_thread_list` rows use `settledAt`/`snoozedUntil` and omit unset fields such as "
+        "unpinned `pinned` or absent `parentThreadId`; ask for missing pin evidence if the "
+        "live host does not expose pins). Hold every unknown or in-use path.")
+    put(5, "3. Use `pull_request_list` (following `nextCursor`, verifying entries manually "
+        "if `note` says a host did not apply `query`, and re-querying with narrower filters "
+        "or a higher `limit` up to 100—or holding affected paths—whenever `note` reports a "
+        "repository has more PRs, including when `nextCursor` is null) and `pull_request_read` "
+        "to confirm branch, head, merged state and base. Hold open PRs, unmerged commits, "
+        "detached, locked, main and current trees. Recheck status, HEAD and thread usage "
+        "immediately before removal.")
     put(6, "4. Show tracked changes and name untracked and ignored files. Pause for a decision "
         "on any potential loss. Never infer permission from a clean Git status alone.")
     put(7, "5. Within authorized cleanup remove only verified clean, merged, unused trees with "
