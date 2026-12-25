@@ -79,6 +79,130 @@ class GeneratedPort(unittest.TestCase):
             for phrase in ("`skipped`", "`neutral`", "separately from passes", "repository's merge rules"):
                 self.assertIn(phrase, self.book[book])
 
+    def test_t3_moved_threads_compaction_pr_list_note_and_html_rules(self):
+        guide = (self.root / "T3.md").read_text()
+        skill = {name: (self.root / f"skills/{name}/SKILL.md").read_text()
+                 for name in ("recall", "automate-me", "reflect", "show-me-your-work")}
+        cleanup = self.book["worktree-cleanup"]
+        for text in (guide, self.book["session-pickup"], cleanup, skill["recall"], skill["automate-me"]):
+            for phrase in ("`movedTo`", "local status and settled state", "stale",
+                           "`movedTo.environmentId`", "`movedTo.threadId`", "when authorized"):
+                self.assertIn(phrase, text)
+        for text in (guide, skill["reflect"], skill["show-me-your-work"]):
+            self.assertIn("get `currentThreadId` from `t3_thread_list`", text)
+            self.assertIn("never read a harness transcript file, even if a compaction summary "
+                          "names one", text)
+        for text in (guide, cleanup):
+            self.assertRegex(text, r"`pull_request_list`[^.]*`query`")
+            self.assertRegex(text, r"`pull_request_list`[^.]*`nextCursor`")
+        self.assertIn("any `note` returned by `pull_request_list`", guide)
+        self.assertIn("match returned entries manually for affected hosts", guide)
+        self.assertIn("verifying entries manually", cleanup)
+        self.assertIn("if `note` says a host did not apply `query`", cleanup)
+        for text in (guide, self.book["prototype"]):
+            self.assertIn("`vh`/`vb`/`vmax` or their `s`/`d`/`l` variants", text)
+            self.assertIn("no `height:100%` on `html`/`body`", text)
+        for phrase in ("`data:`", "`full-access`"):
+            self.assertIn(phrase, guide)
+
+    def test_t3_pr_approvals_gitlab_automerge_action_required_and_expired_output(self):
+        guide = (self.root / "T3.md").read_text()
+        babysit, shipping = self.book["babysit"], self.book["shipping"]
+        for text in (guide, babysit, shipping):
+            self.assertRegex(text, r"When (`pull_request_read` returns `currentApprovers`|"
+                                   r"`currentApprovers` is returned), use it for current approvals "
+                                   r"alongside incomplete comment history")
+            self.assertRegex(text, r"[Oo]n `APPROVED` comments, treat `approvalConfirmed: true` as "
+                                   r"current, `approvalConfirmed: false` as history only, and an "
+                                   r"omitted `approvalConfirmed` as unconfirmed unless verified "
+                                   r"separately")
+            self.assertNotIn("`currentApprovers` or `approvalConfirmed`", text)
+        self.assertIn('`pull_request_read` with `include: ["checks","comments"]`', guide)
+        self.assertIn('`pull_request_read` (`include: ["checks","comments"]`)', shipping)
+        self.assertIn('`pull_request_read` with `include: ["checks","threads","comments"]`', babysit)
+        for text in (guide, shipping):
+            self.assertRegex(text, r"[Oo]n GitLab, a later push cancels auto-merge, so "
+                                   r"re-check `pull_request_read` after pushing")
+        for text in (babysit, shipping):
+            self.assertIn("approval-blocked (`action-required`) checks separately from passes", text)
+        skills = [(self.root / f"skills/{name}/SKILL.md").read_text()
+                  for name in ("recall", "automate-me", "reflect", "show-me-your-work")]
+        books = [self.book[name] for name in ("session-pickup", "worktree-cleanup", "eval")]
+        for text in (guide, *books, *skills):
+            self.assertRegex(text, r"`outputExpired: true`[^.]*\bdeleted\b[^.]*history")
+            self.assertRegex(text, r"re-fetching `itemId` will not recover|"
+                                   r"cannot be recovered by re-fetching `itemId`")
+        for text in (guide, *books[:2], *skills[:2]):
+            self.assertIn("disclose the gap", text)
+        self.assertIn("disclose gaps", skills[3])
+        for text in (books[2], skills[2]):
+            self.assertRegex(text, r"(Mark|Report) missing evidence")
+
+    def test_t3_pr_read_cursors_patch_file_list_cap_compact_rows_and_schedule_wait(self):
+        guide = (self.root / "T3.md").read_text()
+        babysit, cleanup = self.book["babysit"], self.book["worktree-cleanup"]
+        autonomous = self.book["autonomous-run"]
+        for text in (guide, babysit, self.book["shipping"]):
+            self.assertIn("`passedAndSkippedRunsCursor` as `cursor` when present", text)
+        for text in (guide, babysit):
+            self.assertRegex(text, r"shortened bot comment [^.]*`fullTextCursor`[^.]* as `cursor`")
+        self.assertRegex(guide, r"returns `diff\.patchFile`.*read `patchFile` directly")
+        for phrase in ("`diff.files`", "`(not in the patch)`", "`diff.truncated`",
+                       "`diff.nextCursor`"):
+            self.assertIn(phrase, guide)
+        # The list note can report more PRs without naming a cursor, so the rule must not need one.
+        self.assertRegex(guide, r"`note` [^.]*has more PRs [^.]*`nextCursor` is null or skips")
+        self.assertRegex(guide, r"has more PRs [^.]*narrower list [^.]*`query`, `state`"
+                                r"[^.]*higher `limit` up to 100")
+        self.assertRegex(cleanup, r"whenever `note` [^.]*has more PRs[^.]*`nextCursor` is null")
+        self.assertRegex(cleanup, r"narrower filters [^.]*higher `limit` up to 100"
+                                  r"[^.]*holding affected paths[^.]*has more PRs")
+        for text in (guide, cleanup):
+            for fields in (r"`settledAt`/`snoozedUntil`",
+                           r"omit unset [^.]*`pinned` or absent `parentThreadId`"):
+                self.assertRegex(text, r"[Aa]gent `t3_thread_list` rows [^.]*" + fields)
+        self.assertRegex(guide, r"`t3_project_list` [^.]*compact rows[^.]*`t3_project_read`")
+        for text in (guide, autonomous):
+            self.assertIn("`schedule_task` only when the user explicitly asks", text)
+        self.assertRegex(guide, r"never create a scheduled task to watch or wait [^.]*report back"
+                                r"[^.]*wait in the current session")
+        self.assertRegex(autonomous, r"report back, wait in this session rather than [^.]*"
+                                     r"`schedule_task`")
+        self.assertNotIn("Use `schedule_task` for requested recurring work", guide)
+
+    def test_t3_merged_pr_unsettle_device_screenshot_fallback_and_foreground_background_wait(self):
+        guide = (self.root / "T3.md").read_text()
+        books = [self.book[name] for name in ("babysit", "shipping", "autopilot-full",
+                                              "autonomous-run")]
+        for text in (guide, *books):
+            self.assertRegex(text, r"When a PR merges or a watched PR merges or closes"
+                                   r"( \(including `next` from `pull_request_merge`\))?, T3 can "
+                                   r"auto-settle the thread at turn end; if work remains or you "
+                                   r"need the user's answer, call `t3_thread_organize` with "
+                                   r"`action: \"unsettle\"` before ending the turn \(a later wake "
+                                   r"clears that override, so call it again if that turn also "
+                                   r"leaves something open; omit `unsettle` when "
+                                   r"(finished|the task is complete)\)\.")
+        self.assertIn("(including `next` from `pull_request_merge`)", guide)
+        self.assertNotIn("pull_request_merge", self.book["babysit"])
+        skills = [(self.root / f"skills/{name}/SKILL.md").read_text()
+                  for name in ("poteto-mode", "create-verification-skill",
+                               "maintain-verification-skill")]
+        for text in (guide, *skills):
+            self.assertRegex(text, r"[Ii]f `device_screenshot` fails while the device is still "
+                                   r"open, [^.]*try once with the bound `agent-device` command "
+                                   r"\(`screenshot <path>` after `open <app>`\) (and|then) read "
+                                   r"the file(, or|; if that fails too,) report both failures "
+                                   r"and stop")
+        self.assertRegex(guide, r"check `device_list`/`device_open` when rejected and try once")
+        self.assertRegex(guide, r"report both failures and stop \(never fall back to raw "
+                                r"`simctl`/`adb`; `device_close` with `shutdown: true` errors "
+                                r"when this thread has no matching open session\)\.")
+        self.assertRegex(guide, r"A foreground Claude subagent cannot hand off background shell "
+                                r"or Monitor tasks via `t3_background_wait` because Claude Code "
+                                r"stops them when its turn ends; wait for them within that turn "
+                                r"and read their output before reporting\.")
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),
