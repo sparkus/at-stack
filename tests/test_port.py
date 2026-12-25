@@ -170,6 +170,39 @@ class GeneratedPort(unittest.TestCase):
                                      r"`schedule_task`")
         self.assertNotIn("Use `schedule_task` for requested recurring work", guide)
 
+    def test_t3_merged_pr_unsettle_device_screenshot_fallback_and_foreground_background_wait(self):
+        guide = (self.root / "T3.md").read_text()
+        books = [self.book[name] for name in ("babysit", "shipping", "autopilot-full",
+                                              "autonomous-run")]
+        for text in (guide, *books):
+            self.assertRegex(text, r"When a PR merges or a watched PR merges or closes"
+                                   r"( \(including `next` from `pull_request_merge`\))?, T3 can "
+                                   r"auto-settle the thread at turn end; if work remains or you "
+                                   r"need the user's answer, call `t3_thread_organize` with "
+                                   r"`action: \"unsettle\"` before ending the turn \(a later wake "
+                                   r"clears that override, so call it again if that turn also "
+                                   r"leaves something open; omit `unsettle` when "
+                                   r"(finished|the task is complete)\)\.")
+        self.assertIn("(including `next` from `pull_request_merge`)", guide)
+        self.assertNotIn("pull_request_merge", self.book["babysit"])
+        skills = [(self.root / f"skills/{name}/SKILL.md").read_text()
+                  for name in ("poteto-mode", "create-verification-skill",
+                               "maintain-verification-skill")]
+        for text in (guide, *skills):
+            self.assertRegex(text, r"[Ii]f `device_screenshot` fails while the device is still "
+                                   r"open, [^.]*try once with the bound `agent-device` command "
+                                   r"\(`screenshot <path>` after `open <app>`\) (and|then) read "
+                                   r"the file(, or|; if that fails too,) report both failures "
+                                   r"and stop")
+        self.assertRegex(guide, r"check `device_list`/`device_open` when rejected and try once")
+        self.assertRegex(guide, r"report both failures and stop \(never fall back to raw "
+                                r"`simctl`/`adb`; `device_close` with `shutdown: true` errors "
+                                r"when this thread has no matching open session\)\.")
+        self.assertRegex(guide, r"A foreground Claude subagent cannot hand off background shell "
+                                r"or Monitor tasks via `t3_background_wait` because Claude Code "
+                                r"stops them when its turn ends; wait for them within that turn "
+                                r"and read their output before reporting\.")
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),
