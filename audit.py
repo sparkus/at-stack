@@ -36,13 +36,13 @@ SHARED = {
 }
 # Path hints are intentionally advisory. The active harness owns the tool contract.
 CHECKS = {
-    "agents": (r"subagent|threadagents|delegat|orchestrat|childtask",
+    "agents": (r"subagent|threadagents|delegat|orchestrat|childtask|toolkits/project/|launchnotices",
                "Check dispatch.py against native slots, T3 admission, completion, cancellation and independent review."),
     "models": (r"provider|modelcatalog|modelselection|modeloption|capabilit|reasoningeffort",
                "Compare catalog flags and option names with adapters/models.py. Check ready and blocked roles with --auto."),
     "worktrees": (r"worktree|workspace(strategy|handoff)|gitmanager",
                   "Check checkout base, unpublished changes, detached trees and thread ownership."),
-    "history": (r"thread(list|search|read|history|activity)|toolkits/thread/|transcript|projectionmaintenance|threadsubagents",
+    "history": (r"thread(list|search|read|history|activity)|toolkits/thread/|transcript|projectionmaintenance|threadsubagents|toolkits/project/",
                 "Check project filters, pagination, truncated items and child visibility."),
     "pr": (r"pull[-_]?request|merge[-_]?request|mergedlistpage|prwatch|reviewthread|forge|githubservice",
            "Check thread replies, watcher ownership, merge preconditions and readback."),

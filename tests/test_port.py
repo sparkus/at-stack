@@ -203,6 +203,98 @@ class GeneratedPort(unittest.TestCase):
                                 r"stops them when its turn ends; wait for them within that turn "
                                 r"and read their output before reporting\.")
 
+    def test_t3_pr_no_links_keep_open_and_watch_link_exception(self):
+        guide = (self.root / "T3.md").read_text()
+        waits = ("babysit", "shipping", "autopilot-full", "autonomous-run")
+        texts = {"T3.md": guide, **{name: self.book[name] for name in ("opening-a-pr", *waits)}}
+        links = "`watch_pull_request` links an unlinked PR and `unwatch_pull_request` leaves it linked"
+
+        def section(text, start, end):
+            self.assertIn(start, text)
+            body, found, _ = text.split(start, 1)[1].partition(end)
+            self.assertTrue(found, end)
+            return body
+
+        for name, text in texts.items():
+            with self.subTest(name=name, rule="override"):
+                rule = section(text, "If the user explicitly asks for no PR links or to keep this "
+                                     "thread open after merges, ", ".")
+                either, split, keep_open = rule.partition(
+                    "; additionally, when the user wants this thread kept open after merges, ")
+                self.assertTrue(split)
+                # Unlinking applies to both requests. Unsettling applies only to keep-open.
+                for phrase in ("call `unlink_pull_request` on", "even via", "CLI", "T3 links it"):
+                    self.assertIn(phrase, either)
+                self.assertIn("never call `link_pull_request` or `link_pull_requests`"
+                              if name == "T3.md" else "never re-link it", either)
+                self.assertNotIn("unsettle", either)
+                for phrase in ('call `t3_thread_organize` with `action: "unsettle"` before merging',
+                               "unlinking alone does not prevent a merge from settling the thread",
+                               "a no-links-only request does not require `unsettle` when finished"):
+                    self.assertIn(phrase, keep_open)
+                if name != "opening-a-pr":
+                    self.assertIn("watch only if explicitly asked", either)
+                    self.assertIn(links, either)
+                    self.assertIn("if work remains or you need the user's answer, call "
+                                  '`t3_thread_organize` with `action: "unsettle"` before ending '
+                                  "the turn", text)
+
+        guidance = {"T3.md": section(guide, "The parent uses `watch_pull_request` when waiting",
+                                     "at handback."),
+                    **{name: section(self.book[name], "then calls `watch_pull_request` and ends "
+                                     "the turn", "Choose `until:") for name in waits}}
+        for name, text in guidance.items():
+            with self.subTest(name=name, rule="wait"):
+                for phrase in ("unless the user asked for no PR links or to keep this thread open "
+                               "after merges", "watch only if explicitly asked", links):
+                    self.assertIn(phrase, text)
+
+        self.assertIn("honor that over the default linking rule", guide)
+        self.assertIn("follow any `next` returned by `pull_request_create` or "
+                      "`unlink_pull_request`", guide)
+        self.assertIn("immediately with `link_pull_request` unless the user asked for no PR links "
+                      "or to keep this thread open after merges.", self.book["babysit"])
+        self.assertNotIn("pull_request_merge", self.book["babysit"])
+
+    def test_t3_pull_request_create_requires_checked_out_head(self):
+        guide = (self.root / "T3.md").read_text()
+        self.assertIn("When passing `head` to `pull_request_create`, check that branch out in a "
+                      "worktree of this repository first", guide)
+        self.assertIn("Check out `head` in a worktree of this repository before calling "
+                      "`pull_request_create`", self.book["opening-a-pr"])
+        for text in (guide, self.book["opening-a-pr"]):
+            self.assertIn("otherwise T3 refuses without pushing", text)
+
+    def test_t3_short_agent_thread_reads_and_error_metadata(self):
+        guide = (self.root / "T3.md").read_text()
+        texts = {"T3.md": guide}
+        texts.update({name: self.book[name]
+                      for name in ("session-pickup", "worktree-cleanup", "eval")})
+        texts.update({name: (self.root / f"skills/{name}/SKILL.md").read_text()
+                      for name in ("recall", "automate-me", "show-me-your-work", "reflect")})
+        for name, text in texts.items():
+            with self.subTest(name=name):
+                for phrase in ("omit default or unset item fields",
+                               "omit `text` when `commandInput` or `commandOutput` carries it",
+                               "`{threadId, title, link}`", "on later pages", "metadata",
+                               "`lastErrorClass`", "`usageLimitResetAt`"):
+                    self.assertIn(phrase, text)
+                self.assertRegex(text, r"from the (initial|first) page")
+        for phrase in ("`itemId`, `beforePosition`, or a mid-stream `afterPosition` with "
+                       "`hasMore: true`", "or a forward catch-up to the end"):
+            self.assertIn(phrase, guide)
+
+    def test_t3_thread_send_queue_promote_and_preview_dialog_id(self):
+        guide = (self.root / "T3.md").read_text()
+        for phrase in ("`t3_thread_send`, omit `mode` (default `auto`)",
+                       'use `mode: "queue"` only for separate later work',
+                       '`delivery: "queued"` with a `next` hint',
+                       'call `t3_queue` with `action: "promote_to_steer"`',
+                       "omitting `targetRunId` steers the active turn directly",
+                       "`preview_dialog`, pass its `dialogId` when present",
+                       "re-read `preview_status` if rejected as changed"):
+            self.assertIn(phrase, guide)
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),
