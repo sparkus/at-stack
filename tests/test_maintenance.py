@@ -99,6 +99,18 @@ class Maintenance(unittest.TestCase):
         self.assertIn("### history (2 changed paths)", report)
         self.assertNotIn("unmatched lines", report)
 
+    def test_environment_toolkit_and_peer_forwarding_route_to_agents(self):
+        paths = ["apps/server/src/mcp/toolkits/environment/tools.ts",
+                 "apps/server/src/peer/PeerForwarding.ts",
+                 "apps/server/src/peer/handoff/ThreadHandoff.ts"]
+        for changed in (paths, *([path] for path in paths)):
+            with self.subTest(changed=changed):
+                report = maintenance.impact(changed)
+                self.assertIn(f"### agents ({len(changed)} changed paths)", report)
+                self.assertIn("skills/arena/SKILL.md", report)
+                self.assertNotIn("### history", report)
+                self.assertNotIn("unmatched lines", report)
+
     def test_merge_request_and_merged_list_page_route_to_pr(self):
         paths = ["apps/server/src/sourceControl/mergedListPage.ts",
                  "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.ts"]

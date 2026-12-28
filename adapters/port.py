@@ -109,9 +109,13 @@ def edits(root):
     put(9, lines[8].split("Reply with")[0] + "Use `pull_request_respond` with the exact "
         "`reviewThreadId` and a factual reply. Resolve only verified threads within scope.")
     lines, put, sub = edit("@opening-a-pr", "pr worktrees")
-    put(5, "Check `t3_worktree_status`. Keep unrelated work out of the change. For a separate "
-        "owner off trunk use `delegate_task` with worktree isolation and confirm its base. "
-        "Rebase into small, landable commits. " + CLEAN)
+    put(5, "Check `t3_worktree_status`. To move this thread into a new worktree off trunk, "
+        "call `t3_worktree_handoff` last in the turn (pass `baseRef` for trunk if the "
+        "checked-out branch differs; the next turn resumes there) instead of "
+        "`git worktree add`; use `git worktree add` only if already in a worktree (where "
+        "`t3_worktree_handoff` refuses) or for an extra checkout. Keep unrelated work out of "
+        "the change. For a separate owner off trunk use `delegate_task` with worktree "
+        "isolation and confirm its base. Rebase into small, landable commits. " + CLEAN)
     put(9, "Stack follow-ups by base branch. Check out `head` in a worktree of this repository "
         "before calling `pull_request_create`, otherwise T3 refuses without pushing. "
         "Use `pull_request_create` with `base`, the intended `head` and `draft: false` when "

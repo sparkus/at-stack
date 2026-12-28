@@ -36,7 +36,7 @@ SHARED = {
 }
 # Path hints are intentionally advisory. The active harness owns the tool contract.
 CHECKS = {
-    "agents": (r"subagent|threadagents|delegat|orchestrat|childtask|toolkits/project/|launchnotices",
+    "agents": (r"subagent|threadagents|delegat|orchestrat|childtask|toolkits/project/|toolkits/environment/|launchnotices|peer/peerforwarding|peer/handoff/",
                "Check dispatch.py against native slots, T3 admission, completion, cancellation and independent review."),
     "models": (r"provider|modelcatalog|modelselection|modeloption|capabilit|reasoningeffort",
                "Compare catalog flags and option names with adapters/models.py. Check ready and blocked roles with --auto."),

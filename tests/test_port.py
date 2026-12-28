@@ -295,6 +295,44 @@ class GeneratedPort(unittest.TestCase):
                        "re-read `preview_status` if rejected as changed"):
             self.assertIn(phrase, guide)
 
+    def test_t3_worktree_handoff_vs_git_worktree_add(self):
+        texts = {"T3.md": (self.root / "T3.md").read_text(),
+                 "opening-a-pr": self.book["opening-a-pr"]}
+        for name, text in texts.items():
+            with self.subTest(name=name):
+                self.assertRegex(text, r"[Cc]heck `t3_worktree_status`")
+                self.assertRegex(text, r"call `t3_worktree_handoff` last in the turn \([^)]*the "
+                                       r"next turn resumes there\) instead of `git worktree add`")
+                self.assertRegex(text, r"use `git worktree add` only (when this thread is|if) "
+                                       r"already in a worktree \(where `t3_worktree_handoff` "
+                                       r"refuses\) or for an extra checkout")
+        self.assertIn("pass `baseRef` for trunk if the checked-out branch differs",
+                      texts["opening-a-pr"])
+
+    def test_t3_pr_diff_files_inline_and_annotations(self):
+        guide = (self.root / "T3.md").read_text()
+        self.assertIn("`diff.files` can also accompany inline `diff.patch` (when hunks are "
+                      "withheld or saving `patchFile` falls back to inline)", guide)
+        self.assertIn("annotating file changes and modes (`(created)`, `(deleted)`, `(copied)`, "
+                      "`(mode <old> => <new>)`)", guide)
+        self.assertIn("`-` for `(binary)`", guide)
+        self.assertIn("`?` for unknown counts", guide)
+        self.assertIn("For both inline `diff.patch` and `diff.patchFile` responses, note every "
+                      "file marked `(not in the patch)` (whether counts are shown or `?`) and "
+                      "check `diff.truncated` and `diff.nextCursor`.", guide)
+
+    def test_t3_environment_links_omits_current_machine(self):
+        guide = (self.root / "T3.md").read_text()
+        for phrase in ("check `t3_environment_links` and use a requested linked environment or "
+                       "report the gap",
+                       "`t3_environment_links` lists only other machines and omits the machine you "
+                       "are already running on",
+                       "`notListed` hint when present, and in a linked-sender note when its "
+                       "receiver label is available rather than the unnamed fallback",
+                       "if this session is already on the requested machine, work locally rather "
+                       "than treating it as unlinked or re-delegating"):
+            self.assertIn(phrase, guide)
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),
