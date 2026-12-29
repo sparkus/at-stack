@@ -81,6 +81,14 @@ class Maintenance(unittest.TestCase):
         self.assertIn("skills/recall/SKILL.md", report)
         self.assertIn("skills/poteto-mode/playbooks/session-pickup.md", report)
 
+    def test_thread_links_route_to_history(self):
+        report = maintenance.impact(["packages/shared/src/threadLinks.ts"])
+        self.assertIn("### history (1 changed paths)", report)
+        self.assertIn("skills/recall/SKILL.md", report)
+        self.assertIn("skills/poteto-mode/playbooks/session-pickup.md", report)
+        self.assertNotIn("### agents", report)
+        self.assertNotIn("unmatched lines", report)
+
     def test_project_toolkit_and_launch_notices_route_to_agents_and_history(self):
         toolkit = ["apps/server/src/mcp/toolkits/project/tools.ts",
                    "apps/server/src/mcp/toolkits/project/handlers.ts"]

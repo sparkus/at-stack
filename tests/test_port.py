@@ -333,6 +333,44 @@ class GeneratedPort(unittest.TestCase):
                        "than treating it as unlinked or re-delegating"):
             self.assertIn(phrase, guide)
 
+    def test_t3_bare_thread_uri_linking_and_recall(self):
+        guide = (self.root / "T3.md").read_text()
+        self.assertIn("Cite threads using `[title](link)` when `link` is a bare URI (as returned "
+                      "by `t3_thread_list`, escaping Markdown link-label syntax in `title` when "
+                      "needed), and copy already-formatted links (such as from `t3_thread_read` "
+                      "or `t3_thread_search`) verbatim.", guide)
+        self.assertNotIn("Cite a thread using its returned link.", guide)
+        recall = (self.root / "skills/recall/SKILL.md").read_text()
+        rule = ("thread link (`[title](link)` for a bare URI, or an already-formatted link "
+                "verbatim)")
+        self.assertIn("each citing the " + rule, recall)
+        self.assertIn("cite chat findings by the returned " + rule, recall)
+        for phrase in ("thread link verbatim.", "returned thread link verbatim"):
+            self.assertNotIn(phrase, recall)
+
+    def test_t3_request_secret_file_note_and_sudo_fingerprint(self):
+        guide = (self.root / "T3.md").read_text()
+        for phrase in ("Use `request_secret` for a required credential, and follow any returned "
+                       "`note`",
+                       'on saved `delivery: "file"` responses used with `sudo -S`, check '
+                       "`grep -r pam_fprintd /etc/pam.d; fprintd-list $USER` on the target host "
+                       "first",
+                       "notify the user via `send_to_user` before each `sudo` only when "
+                       "`pam_fprintd` is active and a finger is enrolled"):
+            self.assertIn(phrase, guide)
+
+    def test_t3_codex_delegated_service_tier_default(self):
+        guide = (self.root / "T3.md").read_text()
+        for phrase in ("For Codex models that advertise `serviceTier`, T3 prevents delegated or "
+                       "agent-launched tasks on a different model than the caller (or with "
+                       "cleared `options`) from inheriting a Fast/Ultrafast `config.toml` tier "
+                       "unasked",
+                       "pass the advertised `serviceTier` explicitly in `target.options` (or "
+                       "`modelSelection.options`) when a faster tier is requested",
+                       "read each model's effective default tier from "
+                       "`orchestrator_capabilities`"):
+            self.assertIn(phrase, guide)
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),
