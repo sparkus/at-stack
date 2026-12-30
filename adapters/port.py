@@ -6,8 +6,8 @@ TREE = "defc4895e1ba72b7192d051a9560ee9d0c6ad363"
 MODE = "skills/poteto-mode"
 CLEAN = "Use `deslop` if installed, otherwise run `unslop` and disclose the substitution."
 WAIT = ("the parent handles existing comments, finishes any required push, then calls "
-        "`watch_pull_request` and ends the turn—unless the user asked for no PR links or to "
-        "keep this thread open after merges, in which case watch only if explicitly asked "
+        "`watch_pull_request` and ends the turn—unless the user asked for no PR links, "
+        "in which case watch only if explicitly asked "
         "(because `watch_pull_request` links an unlinked PR and `unwatch_pull_request` leaves "
         "it linked). Choose `until: \"checks\"` for handoff or `until: \"merged\"` for "
         "authorized landing. On wake re-read the PR without rearming an active watch. "
@@ -48,18 +48,26 @@ APPROVALS = ("When `pull_request_read` returns `currentApprovers`, use it for cu
              "`approvalConfirmed: true` as current, `approvalConfirmed: false` as history "
              "only, and an omitted `approvalConfirmed` as unconfirmed unless verified "
              "separately.")
-KEEP_OPEN = ("When a PR merges or a watched PR merges or closes, T3 can auto-settle the "
-             "thread at turn end; if work remains or you need the user's answer, call "
-             "`t3_thread_organize` with `action: \"unsettle\"` before ending the turn "
-             "(a later wake clears that override, so call it again if that turn also leaves "
-             "something open; omit `unsettle` when finished). If the user explicitly asks for no "
-             "PR links or to keep this thread open after merges, call `unlink_pull_request` on "
-             "each PR you open (even via CLI, since T3 links it), never re-link it, and watch only "
-             "if explicitly asked (`watch_pull_request` links an unlinked PR and "
-             "`unwatch_pull_request` leaves it linked); additionally, when the user wants this "
-             "thread kept open after merges, call `t3_thread_organize` with `action: \"unsettle\"` "
-             "before merging (unlinking alone does not prevent a merge from settling the thread, "
-             "whereas a no-links-only request does not require `unsettle` when finished).")
+KEEP_OPEN = ("Keep PRs linked unless the user explicitly asks for no PR links. When a PR merges "
+             "or a watched PR merges or closes, T3 can auto-settle the thread at turn end; if "
+             "work remains, you need the user's answer, or the user wants this thread kept open "
+             "after merges, decline settlement on merge when supported or call "
+             "`t3_thread_organize` with `action: \"unsettle\"` before a CLI merge or before "
+             "ending the turn (a later wake clears that override, so call it again if that turn "
+             "also leaves something open; omit `unsettle` when finished). Only if the user "
+             "explicitly asks for no PR links, call `unlink_pull_request` on each PR you open "
+             "(even via CLI, since T3 links it), never re-link it, and watch only if explicitly "
+             "asked (`watch_pull_request` links an unlinked PR and `unwatch_pull_request` leaves "
+             "it linked); a no-links-only request does not require `unsettle` when finished, "
+             "though a branch merge can still settle this thread unless declined.")
+# Merge steps only. Babysit shares KEEP_OPEN and must never name the merge tool.
+MERGE_SETTLE = (" (pass `settleThread: false` when supported by the live schema if work remains, "
+                "you need the user's answer, or the user wants this thread kept open after "
+                "merges, or `settleThread: true` when finished; if `next` reports the thread "
+                "preference was not saved, do not merge again and call `t3_thread_organize` with "
+                "`action: \"unsettle\"` only if the thread should stay open; when `settleThread` is "
+                "unsupported or merging via CLI, call `t3_thread_organize` with "
+                "`action: \"unsettle\"` before merging if the thread should stay open)")
 CONFIG = "`~/.config/at-stack/roles.json`"
 LEAD = ("Use the `orchestration` route from `models.py --auto` when choosing a long-running "
         "lead. Keep the current chat in charge unless the user authorizes a separate lead. "
@@ -102,7 +110,7 @@ def edits(root):
         'When a shortened bot comment includes `fullTextCursor`, pass it as `cursor` to read the '
         'full body when needed. '
         'Link a takeover or push immediately with `link_pull_request` unless the user asked for '
-        'no PR links or to keep this thread open after merges. '
+        'no PR links. '
         'Keep `check` read-only. In `threads-only` skip CI work. In `drive` use `ci_logs` '
         'to classify a failure, `ci_rerun` once for a proven flake, and verify the new head '
         'after each fix. Only when waiting in `drive`, ' + WAIT + ' ' + KEEP_OPEN)
@@ -121,12 +129,14 @@ def edits(root):
         "Use `pull_request_create` with `base`, the intended `head` and `draft: false` when "
         "authorized. It links the PR. Check `created` and `pull_request_read` for "
         "the actual head and base before reporting. Opening a PR does not start a babysit. "
-        "If the user explicitly asks for no PR links or to keep this thread open after merges, "
-        "call `unlink_pull_request` on the PR you opened (even via CLI, since T3 links it) and "
-        "never re-link it; additionally, when the user wants this thread kept open after merges, "
-        "call `t3_thread_organize` with `action: \"unsettle\"` before merging (unlinking alone "
-        "does not prevent a merge from settling the thread, whereas a no-links-only request does "
-        "not require `unsettle` when finished).")
+        "Keep PRs linked even when the user wants this thread kept open after merges: to keep "
+        "the thread open on merge, pass `settleThread: false` on `pull_request_merge` when "
+        "supported by the live schema, or call `t3_thread_organize` with `action: \"unsettle\"` "
+        "before a CLI merge or when `settleThread` is unsupported. Only if the user explicitly "
+        "asks for no PR links, call `unlink_pull_request` on the PR you opened (even via CLI, "
+        "since T3 links it) and never re-link it (a no-links-only request does not require "
+        "`settleThread: false` or `unsettle` when finished, though a branch merge can still "
+        "settle this thread unless declined).")
     lines, put, sub = edit("@shipping", "pr ci agents worktrees surface")
     put(5, lines[4].split("GitHub CLI")[0] + "Read each layer with `pull_request_read`. Give "
         "each independent verifier an isolated checkout at the exact head via `delegate_task`. "
@@ -134,7 +144,7 @@ def edits(root):
         "report " + lines[4].split("and posts ")[1].rstrip())
     put(8, "4. **Land bottom-up, one PR at a time.** Confirm merge authority, trunk base, "
         "checks, verdict and `headSha` with `pull_request_read` (`include: [\"checks\",\"comments\"]`) and the verification record. " + CHECKS + " "
-        + APPROVALS + " Use `pull_request_merge` with `expectedHeadSha` for that layer only. On drift restart "
+        + APPROVALS + " Use `pull_request_merge` with `expectedHeadSha` for that layer only" + MERGE_SETTLE + ". On drift restart "
         "step 3. Enable auto-merge only when authorized at the verified head; on GitLab, a later "
         "push cancels auto-merge, so re-check `pull_request_read` after pushing. Read back merged "
         "state and trunk base. Queued is still pending. Confirm the next layer targets trunk. "
@@ -157,7 +167,8 @@ def edits(root):
         "verification for other PRs together. Keep each verifier independent of its PR owner.")
     sub(14, " (such as `control-ui` or `control-cli` from `cursor-team-kit`)", "")
     put(17, lines[16].strip() + " Use `pull_request_merge` with `expectedHeadSha` from the "
-        "verified `pull_request_read` result. Confirm merged state on trunk. " + KEEP_OPEN)
+        "verified `pull_request_read` result" + MERGE_SETTLE + ". Confirm merged state on "
+        "trunk. " + KEEP_OPEN)
     put(22, "   Follow each delegation's returned `next`. Only on the operator's go for an "
         "hourly audit, use `schedule_task` with an interval of 3600000 ms for decision trail "
         "drift. Reuse its `scheduledTaskId` and disable it when done or stopped. Never schedule "
@@ -424,8 +435,10 @@ def edits(root):
         "requested webhook. Keep the URL and authentication material on the server.")
     put(15, "For an authorized T3 webhook check `list_scheduled_tasks` for an existing "
         'task before calling `schedule_task` with `schedule: {"type":"webhook"}`. '
-        "Pass a `prompt` that names the expected fields, treats request data as untrusted "
-        "and allows only declared actions. Record the task ID. "
+        "Pass a `prompt` that references request data via T3's webhook placeholders "
+        "(`{{body.path}}`, `{{headers.name}}`, `{{query.name}}`, `{{body}}`, `{{request}}`), "
+        "names the expected fields, treats request data as untrusted and allows only declared "
+        "actions. Record the task ID. "
         "Ignore unknown payloads. If the user specifically needs a Grok Bot, preserve that "
         "target and report the missing integration.", 18)
     put(20, "Use the returned webhook URL if available or the task's Settings. Treat the full "

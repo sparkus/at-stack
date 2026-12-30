@@ -36,7 +36,7 @@ SHARED = {
 }
 # Path hints are intentionally advisory. The active harness owns the tool contract.
 CHECKS = {
-    "agents": (r"subagent|threadagents|delegat|orchestrat|childtask|toolkits/project/|toolkits/environment/|launchnotices|peer/peerforwarding|peer/handoff/",
+    "agents": (r"subagent|threadagents|delegat|orchestrat|childtask|toolkits/project/|toolkits/environment/|launchnotices|peer/peerforwarding|peer/handoff/|toolkits/attachment/|peer/remotequestion",
                "Check dispatch.py against native slots, T3 admission, completion, cancellation and independent review."),
     "models": (r"provider|modelcatalog|modelselection|modeloption|capabilit|reasoningeffort",
                "Compare catalog flags and option names with adapters/models.py. Check ready and blocked roles with --auto."),
@@ -44,7 +44,7 @@ CHECKS = {
                   "Check checkout base, unpublished changes, detached trees and thread ownership."),
     "history": (r"thread(list|search|read|history|activity|links)|toolkits/thread/|transcript|projectionmaintenance|threadsubagents|toolkits/project/",
                 "Check project filters, pagination, truncated items and child visibility."),
-    "pr": (r"pull[-_]?request|merge[-_]?request|mergedlistpage|prwatch|reviewthread|forge|githubservice",
+    "pr": (r"pull[-_]?request|merge[-_]?request|mergedlistpage|prwatch|reviewthread|forge|githubservice|runtimeinstructions",
            "Check thread replies, watcher ownership, merge preconditions and readback."),
     "ci": (r"ci[_-]?(logs|rerun)|checkrun|checksuite|pull[-_]?request|prwatch",
            "Exercise a pending check, a single flake retry and a failing check."),

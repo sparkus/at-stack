@@ -128,6 +128,22 @@ class Maintenance(unittest.TestCase):
             self.assertIn("skills/poteto-mode/playbooks/babysit.md", report)
             self.assertIn("skills/poteto-mode/playbooks/worktree-cleanup.md", report)
 
+    def test_attachment_toolkit_remote_question_and_runtime_instructions_routing(self):
+        paths = ["apps/server/src/mcp/toolkits/attachment/tools.ts",
+                 "apps/server/src/peer/remoteQuestion.ts"]
+        for changed in (paths, *([path] for path in paths)):
+            with self.subTest(changed=changed):
+                report = maintenance.impact(changed)
+                self.assertIn(f"### agents ({len(changed)} changed paths)", report)
+                self.assertIn("skills/arena/SKILL.md", report)
+                self.assertNotIn("### history", report)
+                self.assertNotIn("unmatched lines", report)
+        report = maintenance.impact(["packages/provider-core/src/server/runtimeInstructions.ts"])
+        for tag in ("pr", "models"):
+            self.assertIn(f"### {tag} (1 changed paths)", report)
+        self.assertIn("skills/poteto-mode/playbooks/babysit.md", report)
+        self.assertNotIn("unmatched lines", report)
+
     def test_patch_applies_and_reproduces_exact_tree(self):
         before = json.dumps({"pstack": self.pin}, indent=2) + "\n"
         (self.root / "sources.json").write_text(before)
