@@ -13,6 +13,8 @@ from adapters import port
 SOURCE = stack.ROOT / "upstream/pstack"
 REPORT = stack.ROOT / "AUDIT.md"
 PLAYBOOKS = port.MODE + "/playbooks/"
+T3_MAX_WORDS = 1800
+PORT_MAX_WORDS = 4600
 OPTIMIZED = {
     "arena", "automate-me", "bug-fix", "feature", "interrogate", "ketchup", "make-bot-ui", "poteto-mode",
     "recall", "setup-pstack", "show-me-your-work", "swarm", "autonomous-run", "autopilot-full",
@@ -166,6 +168,16 @@ def verify(bundle, rows):
                 raise ValueError(f"Review {path} for {match.group()!r}")
     if REPORT.read_text() != report(rows):
         raise ValueError("Review the port and regenerate AUDIT.md with python3 audit.py > AUDIT.md")
+    t3_words = len((stack.ROOT / "adapters/t3.md").read_text().split())
+    if t3_words > T3_MAX_WORDS:
+        raise ValueError(
+            f"adapters/t3.md has {t3_words} words (max {T3_MAX_WORDS}); prune duplicated host guidance"
+        )
+    port_words = len((stack.ROOT / "adapters/port.py").read_text().split())
+    if port_words > PORT_MAX_WORDS:
+        raise ValueError(
+            f"adapters/port.py has {port_words} words (max {PORT_MAX_WORDS}); prune duplicated host guidance"
+        )
 
 
 if __name__ == "__main__":

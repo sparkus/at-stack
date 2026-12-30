@@ -79,297 +79,47 @@ class GeneratedPort(unittest.TestCase):
             for phrase in ("`skipped`", "`neutral`", "separately from passes", "repository's merge rules"):
                 self.assertIn(phrase, self.book[book])
 
-    def test_t3_moved_threads_compaction_pr_list_note_and_html_rules(self):
+    def test_t3_pr_checks_no_links_and_schedule_guard(self):
         guide = (self.root / "T3.md").read_text()
-        skill = {name: (self.root / f"skills/{name}/SKILL.md").read_text()
-                 for name in ("recall", "automate-me", "reflect", "show-me-your-work")}
-        cleanup = self.book["worktree-cleanup"]
-        for text in (guide, self.book["session-pickup"], cleanup, skill["recall"], skill["automate-me"]):
-            for phrase in ("`movedTo`", "local status and settled state", "stale",
-                           "`movedTo.environmentId`", "`movedTo.threadId`", "when authorized"):
-                self.assertIn(phrase, text)
-        for text in (guide, skill["reflect"], skill["show-me-your-work"]):
-            self.assertIn("get `currentThreadId` from `t3_thread_list`", text)
-            self.assertIn("never read a harness transcript file, even if a compaction summary "
-                          "names one", text)
-        for text in (guide, cleanup):
-            self.assertRegex(text, r"`pull_request_list`[^.]*`query`")
-            self.assertRegex(text, r"`pull_request_list`[^.]*`nextCursor`")
-        self.assertIn("any `note` returned by `pull_request_list`", guide)
-        self.assertIn("match returned entries manually for affected hosts", guide)
-        self.assertIn("verifying entries manually", cleanup)
-        self.assertIn("if `note` says a host did not apply `query`", cleanup)
-        for text in (guide, self.book["prototype"]):
-            self.assertIn("`vh`/`vb`/`vmax` or their `s`/`d`/`l` variants", text)
-            self.assertIn("no `height:100%` on `html`/`body`", text)
-        for phrase in ("`data:`", "`full-access`"):
-            self.assertIn(phrase, guide)
-
-    def test_t3_pr_approvals_gitlab_automerge_action_required_and_expired_output(self):
-        guide = (self.root / "T3.md").read_text()
-        babysit, shipping = self.book["babysit"], self.book["shipping"]
-        for text in (guide, babysit, shipping):
-            self.assertRegex(text, r"When (`pull_request_read` returns `currentApprovers`|"
-                                   r"`currentApprovers` is returned), use it for current approvals "
-                                   r"alongside incomplete comment history")
-            self.assertRegex(text, r"[Oo]n `APPROVED` comments, treat `approvalConfirmed: true` as "
-                                   r"current, `approvalConfirmed: false` as history only, and an "
-                                   r"omitted `approvalConfirmed` as unconfirmed unless verified "
-                                   r"separately")
-            self.assertNotIn("`currentApprovers` or `approvalConfirmed`", text)
-        self.assertIn('`pull_request_read` with `include: ["checks","comments"]`', guide)
-        self.assertIn('`pull_request_read` (`include: ["checks","comments"]`)', shipping)
-        self.assertIn('`pull_request_read` with `include: ["checks","threads","comments"]`', babysit)
-        for text in (guide, shipping):
-            self.assertRegex(text, r"[Oo]n GitLab, a later push cancels auto-merge, so "
-                                   r"re-check `pull_request_read` after pushing")
-        for text in (babysit, shipping):
-            self.assertIn("approval-blocked (`action-required`) checks separately from passes", text)
-        skills = [(self.root / f"skills/{name}/SKILL.md").read_text()
-                  for name in ("recall", "automate-me", "reflect", "show-me-your-work")]
-        books = [self.book[name] for name in ("session-pickup", "worktree-cleanup", "eval")]
-        for text in (guide, *books, *skills):
-            self.assertRegex(text, r"`outputExpired: true`[^.]*\bdeleted\b[^.]*history")
-            self.assertRegex(text, r"re-fetching `itemId` will not recover|"
-                                   r"cannot be recovered by re-fetching `itemId`")
-        for text in (guide, *books[:2], *skills[:2]):
-            self.assertIn("disclose the gap", text)
-        self.assertIn("disclose gaps", skills[3])
-        for text in (books[2], skills[2]):
-            self.assertRegex(text, r"(Mark|Report) missing evidence")
-
-    def test_t3_pr_read_cursors_patch_file_list_cap_compact_rows_and_schedule_wait(self):
-        guide = (self.root / "T3.md").read_text()
-        babysit, cleanup = self.book["babysit"], self.book["worktree-cleanup"]
-        autonomous = self.book["autonomous-run"]
-        for text in (guide, babysit, self.book["shipping"]):
-            self.assertIn("`passedAndSkippedRunsCursor` as `cursor` when present", text)
-        for text in (guide, babysit):
-            self.assertRegex(text, r"shortened bot comment [^.]*`fullTextCursor`[^.]* as `cursor`")
-        self.assertRegex(guide, r"returns `diff\.patchFile`.*read `patchFile` directly")
-        for phrase in ("`diff.files`", "`(not in the patch)`", "`diff.truncated`",
-                       "`diff.nextCursor`"):
-            self.assertIn(phrase, guide)
-        # The list note can report more PRs without naming a cursor, so the rule must not need one.
-        self.assertRegex(guide, r"`note` [^.]*has more PRs [^.]*`nextCursor` is null or skips")
-        self.assertRegex(guide, r"has more PRs [^.]*narrower list [^.]*`query`, `state`"
-                                r"[^.]*higher `limit` up to 100")
-        self.assertRegex(cleanup, r"whenever `note` [^.]*has more PRs[^.]*`nextCursor` is null")
-        self.assertRegex(cleanup, r"narrower filters [^.]*higher `limit` up to 100"
-                                  r"[^.]*holding affected paths[^.]*has more PRs")
-        for text in (guide, cleanup):
-            for fields in (r"`settledAt`/`snoozedUntil`",
-                           r"omit unset [^.]*`pinned` or absent `parentThreadId`"):
-                self.assertRegex(text, r"[Aa]gent `t3_thread_list` rows [^.]*" + fields)
-        self.assertRegex(guide, r"`t3_project_list` [^.]*compact rows[^.]*`t3_project_read`")
-        for text in (guide, autonomous):
-            self.assertIn("`schedule_task` only when the user explicitly asks", text)
-        self.assertRegex(guide, r"never create a scheduled task to watch or wait [^.]*report back"
-                                r"[^.]*wait in the current session")
-        self.assertRegex(autonomous, r"report back, wait in this session rather than [^.]*"
-                                     r"`schedule_task`")
-        self.assertNotIn("Use `schedule_task` for requested recurring work", guide)
-
-    def test_t3_merged_pr_unsettle_device_screenshot_fallback_and_foreground_background_wait(self):
-        guide = (self.root / "T3.md").read_text()
-        books = [self.book[name] for name in ("babysit", "shipping", "autopilot-full",
-                                              "autonomous-run")]
-        for text in (guide, *books):
-            self.assertRegex(text, r"When a PR merges or a watched PR merges or closes"
-                                   r"( \(including `next` from `pull_request_merge`\))?, T3 can "
-                                   r"auto-settle the thread at turn end; if work remains or you "
-                                   r"need the user's answer, call `t3_thread_organize` with "
-                                   r"`action: \"unsettle\"` before ending the turn \(a later wake "
-                                   r"clears that override, so call it again if that turn also "
-                                   r"leaves something open; omit `unsettle` when "
-                                   r"(finished|the task is complete)\)\.")
-        self.assertIn("(including `next` from `pull_request_merge`)", guide)
-        self.assertNotIn("pull_request_merge", self.book["babysit"])
-        skills = [(self.root / f"skills/{name}/SKILL.md").read_text()
-                  for name in ("poteto-mode", "create-verification-skill",
-                               "maintain-verification-skill")]
-        for text in (guide, *skills):
-            self.assertRegex(text, r"[Ii]f `device_screenshot` fails while the device is still "
-                                   r"open, [^.]*try once with the bound `agent-device` command "
-                                   r"\(`screenshot <path>` after `open <app>`\) (and|then) read "
-                                   r"the file(, or|; if that fails too,) report both failures "
-                                   r"and stop")
-        self.assertRegex(guide, r"check `device_list`/`device_open` when rejected and try once")
-        self.assertRegex(guide, r"report both failures and stop \(never fall back to raw "
-                                r"`simctl`/`adb`; `device_close` with `shutdown: true` errors "
-                                r"when this thread has no matching open session\)\.")
-        self.assertRegex(guide, r"A foreground Claude subagent cannot hand off background shell "
-                                r"or Monitor tasks via `t3_background_wait` because Claude Code "
-                                r"stops them when its turn ends; wait for them within that turn "
-                                r"and read their output before reporting\.")
-
-    def test_t3_pr_no_links_keep_open_and_watch_link_exception(self):
-        guide = (self.root / "T3.md").read_text()
-        waits = ("babysit", "shipping", "autopilot-full", "autonomous-run")
-        texts = {"T3.md": guide, **{name: self.book[name] for name in ("opening-a-pr", *waits)}}
-        links = "`watch_pull_request` links an unlinked PR and `unwatch_pull_request` leaves it linked"
-
-        def section(text, start, end):
-            self.assertIn(start, text)
-            body, found, _ = text.split(start, 1)[1].partition(end)
-            self.assertTrue(found, end)
-            return body
-
-        for name, text in texts.items():
-            with self.subTest(name=name, rule="override"):
-                rule = section(text, "If the user explicitly asks for no PR links or to keep this "
-                                     "thread open after merges, ", ".")
-                either, split, keep_open = rule.partition(
-                    "; additionally, when the user wants this thread kept open after merges, ")
-                self.assertTrue(split)
-                # Unlinking applies to both requests. Unsettling applies only to keep-open.
-                for phrase in ("call `unlink_pull_request` on", "even via", "CLI", "T3 links it"):
-                    self.assertIn(phrase, either)
-                self.assertIn("never call `link_pull_request` or `link_pull_requests`"
-                              if name == "T3.md" else "never re-link it", either)
-                self.assertNotIn("unsettle", either)
-                for phrase in ('call `t3_thread_organize` with `action: "unsettle"` before merging',
-                               "unlinking alone does not prevent a merge from settling the thread",
-                               "a no-links-only request does not require `unsettle` when finished"):
-                    self.assertIn(phrase, keep_open)
-                if name != "opening-a-pr":
-                    self.assertIn("watch only if explicitly asked", either)
-                    self.assertIn(links, either)
-                    self.assertIn("if work remains or you need the user's answer, call "
-                                  '`t3_thread_organize` with `action: "unsettle"` before ending '
-                                  "the turn", text)
-
-        guidance = {"T3.md": section(guide, "The parent uses `watch_pull_request` when waiting",
-                                     "at handback."),
-                    **{name: section(self.book[name], "then calls `watch_pull_request` and ends "
-                                     "the turn", "Choose `until:") for name in waits}}
-        for name, text in guidance.items():
-            with self.subTest(name=name, rule="wait"):
-                for phrase in ("unless the user asked for no PR links or to keep this thread open "
-                               "after merges", "watch only if explicitly asked", links):
-                    self.assertIn(phrase, text)
-
-        self.assertIn("honor that over the default linking rule", guide)
-        self.assertIn("follow any `next` returned by `pull_request_create` or "
-                      "`unlink_pull_request`", guide)
-        self.assertIn("immediately with `link_pull_request` unless the user asked for no PR links "
-                      "or to keep this thread open after merges.", self.book["babysit"])
-        self.assertNotIn("pull_request_merge", self.book["babysit"])
-
-    def test_t3_pull_request_create_requires_checked_out_head(self):
-        guide = (self.root / "T3.md").read_text()
-        self.assertIn("When passing `head` to `pull_request_create`, check that branch out in a "
-                      "worktree of this repository first", guide)
-        self.assertIn("Check out `head` in a worktree of this repository before calling "
-                      "`pull_request_create`", self.book["opening-a-pr"])
-        for text in (guide, self.book["opening-a-pr"]):
-            self.assertIn("otherwise T3 refuses without pushing", text)
-
-    def test_t3_short_agent_thread_reads_and_error_metadata(self):
-        guide = (self.root / "T3.md").read_text()
-        texts = {"T3.md": guide}
-        texts.update({name: self.book[name]
-                      for name in ("session-pickup", "worktree-cleanup", "eval")})
-        texts.update({name: (self.root / f"skills/{name}/SKILL.md").read_text()
-                      for name in ("recall", "automate-me", "show-me-your-work", "reflect")})
-        for name, text in texts.items():
-            with self.subTest(name=name):
-                for phrase in ("omit default or unset item fields",
-                               "omit `text` when `commandInput` or `commandOutput` carries it",
-                               "`{threadId, title, link}`", "on later pages", "metadata",
-                               "`lastErrorClass`", "`usageLimitResetAt`"):
-                    self.assertIn(phrase, text)
-                self.assertRegex(text, r"from the (initial|first) page")
-        for phrase in ("`itemId`, `beforePosition`, or a mid-stream `afterPosition` with "
-                       "`hasMore: true`", "or a forward catch-up to the end"):
-            self.assertIn(phrase, guide)
-
-    def test_t3_thread_send_queue_promote_and_preview_dialog_id(self):
-        guide = (self.root / "T3.md").read_text()
-        for phrase in ("`t3_thread_send`, omit `mode` (default `auto`)",
-                       'use `mode: "queue"` only for separate later work',
-                       '`delivery: "queued"` with a `next` hint',
-                       'call `t3_queue` with `action: "promote_to_steer"`',
-                       "omitting `targetRunId` steers the active turn directly",
-                       "`preview_dialog`, pass its `dialogId` when present",
-                       "re-read `preview_status` if rejected as changed"):
-            self.assertIn(phrase, guide)
-
-    def test_t3_worktree_handoff_vs_git_worktree_add(self):
-        texts = {"T3.md": (self.root / "T3.md").read_text(),
-                 "opening-a-pr": self.book["opening-a-pr"]}
-        for name, text in texts.items():
-            with self.subTest(name=name):
-                self.assertRegex(text, r"[Cc]heck `t3_worktree_status`")
-                self.assertRegex(text, r"call `t3_worktree_handoff` last in the turn \([^)]*the "
-                                       r"next turn resumes there\) instead of `git worktree add`")
-                self.assertRegex(text, r"use `git worktree add` only (when this thread is|if) "
-                                       r"already in a worktree \(where `t3_worktree_handoff` "
-                                       r"refuses\) or for an extra checkout")
-        self.assertIn("pass `baseRef` for trunk if the checked-out branch differs",
-                      texts["opening-a-pr"])
-
-    def test_t3_pr_diff_files_inline_and_annotations(self):
-        guide = (self.root / "T3.md").read_text()
-        self.assertIn("`diff.files` can also accompany inline `diff.patch` (when hunks are "
-                      "withheld or saving `patchFile` falls back to inline)", guide)
-        self.assertIn("annotating file changes and modes (`(created)`, `(deleted)`, `(copied)`, "
-                      "`(mode <old> => <new>)`)", guide)
-        self.assertIn("`-` for `(binary)`", guide)
-        self.assertIn("`?` for unknown counts", guide)
-        self.assertIn("For both inline `diff.patch` and `diff.patchFile` responses, note every "
-                      "file marked `(not in the patch)` (whether counts are shown or `?`) and "
-                      "check `diff.truncated` and `diff.nextCursor`.", guide)
-
-    def test_t3_environment_links_omits_current_machine(self):
-        guide = (self.root / "T3.md").read_text()
-        for phrase in ("check `t3_environment_links` and use a requested linked environment or "
-                       "report the gap",
-                       "`t3_environment_links` lists only other machines and omits the machine you "
-                       "are already running on",
-                       "`notListed` hint when present, and in a linked-sender note when its "
-                       "receiver label is available rather than the unnamed fallback",
-                       "if this session is already on the requested machine, work locally rather "
-                       "than treating it as unlinked or re-delegating"):
-            self.assertIn(phrase, guide)
+        for name in ("babysit", "shipping"):
+            self.assertIn("`action-required` checks separately from passes", self.book[name])
+        for text in (guide, self.book["autonomous-run"]):
+            self.assertIn("`schedule_task` only when explicitly asked to schedule future or "
+                          "recurring", text)
+            self.assertIn("never as an in-session wait loop", text)
+        self.assertIn("Follow T3's PR linking, unlinking, watching and auto-settle rules, "
+                      "including any user request to omit PR links or keep the thread open after "
+                      "merges.", guide)
+        self.assertIn("unless the user asked for no PR links", self.book["babysit"])
+        self.assertIn("unless the user asked to omit PR links or wait without watching",
+                      self.book["babysit"])
 
     def test_t3_bare_thread_uri_linking_and_recall(self):
         guide = (self.root / "T3.md").read_text()
-        self.assertIn("Cite threads using `[title](link)` when `link` is a bare URI (as returned "
-                      "by `t3_thread_list`, escaping Markdown link-label syntax in `title` when "
-                      "needed), and copy already-formatted links (such as from `t3_thread_read` "
-                      "or `t3_thread_search`) verbatim.", guide)
+        self.assertIn("Cite threads with `[title](link)` for bare URIs (as returned by "
+                      "`t3_thread_list`) or copy already-formatted links verbatim.", guide)
         self.assertNotIn("Cite a thread using its returned link.", guide)
         recall = (self.root / "skills/recall/SKILL.md").read_text()
-        rule = ("thread link (`[title](link)` for a bare URI, or an already-formatted link "
-                "verbatim)")
+        rule = "thread link (`[title](link)` for bare URIs, or a formatted link verbatim)"
         self.assertIn("each citing the " + rule, recall)
         self.assertIn("cite chat findings by the returned " + rule, recall)
         for phrase in ("thread link verbatim.", "returned thread link verbatim"):
             self.assertNotIn(phrase, recall)
 
-    def test_t3_request_secret_file_note_and_sudo_fingerprint(self):
+    def test_t3_mixed_fanout_ordering_documented(self):
         guide = (self.root / "T3.md").read_text()
-        for phrase in ("Use `request_secret` for a required credential, and follow any returned "
-                       "`note`",
-                       'on saved `delivery: "file"` responses used with `sudo -S`, check '
-                       "`grep -r pam_fprintd /etc/pam.d; fprintd-list $USER` on the target host "
-                       "first",
-                       "notify the user via `send_to_user` before each `sudo` only when "
-                       "`pam_fprintd` is active and a finger is enrolled"):
-            self.assertIn(phrase, guide)
+        self.assertIn("Start async `t3` (`delegate_task`) launches before any blocking native "
+                      "`Agent` calls so mixed fan-outs run in parallel.", guide)
 
-    def test_t3_codex_delegated_service_tier_default(self):
-        guide = (self.root / "T3.md").read_text()
-        for phrase in ("For Codex models that advertise `serviceTier`, T3 prevents delegated or "
-                       "agent-launched tasks on a different model than the caller (or with "
-                       "cleared `options`) from inheriting a Fast/Ultrafast `config.toml` tier "
-                       "unasked",
-                       "pass the advertised `serviceTier` explicitly in `target.options` (or "
-                       "`modelSelection.options`) when a faster tier is requested",
-                       "read each model's effective default tier from "
-                       "`orchestrator_capabilities`"):
-            self.assertIn(phrase, guide)
+    def test_adapter_word_budgets_enforced(self):
+        rows = audit.inventory()
+        audit.verify(self.root, rows)
+        with patch.object(audit, "T3_MAX_WORDS", 10):
+            with self.assertRaisesRegex(ValueError, "prune duplicated host guidance"):
+                audit.verify(self.root, rows)
+        with patch.object(audit, "PORT_MAX_WORDS", 10):
+            with self.assertRaisesRegex(ValueError, "prune duplicated host guidance"):
+                audit.verify(self.root, rows)
 
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),

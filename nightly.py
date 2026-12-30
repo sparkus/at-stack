@@ -122,7 +122,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--signal", type=int, metavar="RUN", help="Inspect only, for Actions")
     mode.add_argument("--validate", action="store_true", help="Check the staged draft before committing")
-    mode.add_argument("--record", choices=["no-change", "draft"], help="Finish the prepared review")
+    mode.add_argument("--record", choices=["no-change", "draft", "merged"], help="Finish the prepared review")
     args = parser.parse_args()
     if args.record or args.validate:
         pending = STATE / "pending.json"

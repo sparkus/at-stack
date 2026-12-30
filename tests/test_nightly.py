@@ -86,6 +86,25 @@ class Handoff(unittest.TestCase):
                     nightly.main()
                     self.assertFalse(nightly.STATE.exists())
 
+    def test_record_merged_outcome(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory) / "nightly"
+            saved = Path(directory) / "shared" / "receipt.json"
+            candidate = sources()
+            candidate["t3code"]["commit"] = self.head
+            files = {"manifest.json": json.dumps(candidate).encode(), "t3-head.txt": self.head.encode()}
+            with patch.object(nightly, "STATE", state), patch.object(nightly, "receipt",
+                    return_value=saved), patch.object(nightly, "comparison",
+                    return_value=(12, files)), patch("sys.stdout", new_callable=io.StringIO) as out, \
+                    patch("sys.argv", ["nightly.py"]):
+                nightly.main()
+                with patch("sys.argv", ["nightly.py", "--record", "merged"]):
+                    nightly.main()
+                self.assertEqual(json.loads(saved.read_text())["outcome"], "merged")
+                self.assertFalse((state / "pending.json").exists())
+                nightly.main()
+                self.assertIn("Already reviewed", out.getvalue())
+
     def test_draft_scope_and_snapshot_guard(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
