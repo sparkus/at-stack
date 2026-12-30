@@ -69,6 +69,65 @@ class Maintenance(unittest.TestCase):
         self.assertIn("manually", report)
         self.assertNotIn("skills/", report)
 
+    def test_html_toolkit_changes_route_to_visuals(self):
+        report = maintenance.impact(["apps/server/src/mcp/toolkits/html/tools.ts"])
+        self.assertIn("### visuals", report)
+        self.assertIn("skills/poteto-mode/playbooks/prototype.md", report)
+        self.assertIn("skills/ketchup/SKILL.md", report)
+
+    def test_thread_toolkit_changes_route_to_history(self):
+        report = maintenance.impact(["apps/server/src/mcp/toolkits/thread/tools.ts"])
+        self.assertIn("### history", report)
+        self.assertIn("skills/recall/SKILL.md", report)
+        self.assertIn("skills/poteto-mode/playbooks/session-pickup.md", report)
+
+    def test_thread_links_route_to_history(self):
+        report = maintenance.impact(["packages/shared/src/threadLinks.ts"])
+        self.assertIn("### history (1 changed paths)", report)
+        self.assertIn("skills/recall/SKILL.md", report)
+        self.assertIn("skills/poteto-mode/playbooks/session-pickup.md", report)
+        self.assertNotIn("### agents", report)
+        self.assertNotIn("unmatched lines", report)
+
+    def test_project_toolkit_and_launch_notices_route_to_agents_and_history(self):
+        toolkit = ["apps/server/src/mcp/toolkits/project/tools.ts",
+                   "apps/server/src/mcp/toolkits/project/handlers.ts"]
+        notices = "apps/server/src/mcp/LaunchNotices.ts"
+        for path in toolkit:
+            report = maintenance.impact([path])
+            self.assertIn("### agents (1 changed paths)", report)
+            self.assertIn("### history (1 changed paths)", report)
+            self.assertIn("skills/arena/SKILL.md", report)
+            self.assertIn("skills/recall/SKILL.md", report)
+        report = maintenance.impact([notices])
+        self.assertIn("### agents (1 changed paths)", report)
+        self.assertNotIn("### history", report)
+        report = maintenance.impact([*toolkit, notices])
+        self.assertIn("### agents (3 changed paths)", report)
+        self.assertIn("### history (2 changed paths)", report)
+        self.assertNotIn("unmatched lines", report)
+
+    def test_environment_toolkit_and_peer_forwarding_route_to_agents(self):
+        paths = ["apps/server/src/mcp/toolkits/environment/tools.ts",
+                 "apps/server/src/peer/PeerForwarding.ts",
+                 "apps/server/src/peer/handoff/ThreadHandoff.ts"]
+        for changed in (paths, *([path] for path in paths)):
+            with self.subTest(changed=changed):
+                report = maintenance.impact(changed)
+                self.assertIn(f"### agents ({len(changed)} changed paths)", report)
+                self.assertIn("skills/arena/SKILL.md", report)
+                self.assertNotIn("### history", report)
+                self.assertNotIn("unmatched lines", report)
+
+    def test_merge_request_and_merged_list_page_route_to_pr(self):
+        paths = ["apps/server/src/sourceControl/mergedListPage.ts",
+                 "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.ts"]
+        for changed in (paths, *([path] for path in paths)):
+            report = maintenance.impact(changed)
+            self.assertIn(f"### pr ({len(changed)} changed paths)", report)
+            self.assertIn("skills/poteto-mode/playbooks/babysit.md", report)
+            self.assertIn("skills/poteto-mode/playbooks/worktree-cleanup.md", report)
+
     def test_patch_applies_and_reproduces_exact_tree(self):
         before = json.dumps({"pstack": self.pin}, indent=2) + "\n"
         (self.root / "sources.json").write_text(before)

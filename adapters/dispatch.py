@@ -78,7 +78,9 @@ def plan(tasks, native_free, t3_free, single_thread=False):
             readers.update(reads)
             writers.update(writes)
             launch[name] = {"route": route, "independent": "verify" in tasks[name]}
-    return {"launch": launch, "waiting": waiting}
+    # Native calls can block the parent, so start asynchronous T3 launches first.
+    ordered = dict(sorted(launch.items(), key=lambda item: item[1]["route"] != "t3"))
+    return {"launch": ordered, "waiting": waiting}
 
 
 if __name__ == "__main__":

@@ -16,7 +16,8 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(len(plan(tasks, 3, 9)["launch"]), 12)
         first = plan(tasks, 3, 2)
         self.assertEqual([job["route"] for job in first["launch"].values()],
-                         ["native"] * 3 + ["t3"] * 2)
+                         ["t3"] * 2 + ["native"] * 3)
+        self.assertEqual(set(first["launch"]), {"0", "1", "2", "3", "4"})
         self.assertEqual(list(first["waiting"].values()), ["capacity"] * 7)
         for key in first["launch"]:
             tasks[key]["state"] = "running"
@@ -28,6 +29,22 @@ class Dispatch(unittest.TestCase):
             self.assertEqual(list(plan(tasks, 0, None)["launch"]), [str(i)])
             tasks[str(i)]["state"] = "running"
         self.assertFalse(plan(tasks, 0, None)["launch"])
+
+    def test_mixed_fanout_orders_t3_before_native(self):
+        guide = (stack.build() / "T3.md").read_text()
+        example = json.loads(re.search(r'```json\n(.*?)\n```', guide, re.S).group(1))
+        mixed = {"native_free": 3, "t3_free": 2, "tasks": {
+            "local": {"routes": ["native"]}, "either": {"routes": ["native", "t3"]},
+            "isolated": {"routes": ["t3"]}, "spill": {"routes": ["native", "t3"]},
+            "shell": {"routes": ["native"]}}}
+        for snapshot, expected in (
+                (example, [("tests", "t3"), ("code", "native")]),
+                (mixed, [("isolated", "t3"), ("spill", "t3"), ("local", "native"),
+                         ("shell", "native"), ("either", "native")])):
+            launch = plan(**snapshot)["launch"]
+            self.assertEqual([(name, job["route"]) for name, job in launch.items()], expected)
+        self.assertIn("Start async `t3` (`delegate_task`) launches before any blocking native "
+                      "`Agent` calls", guide)
 
     def test_keep_native_slot_for_native_only_and_respect_unavailable_route(self):
         tasks = {"either": {"routes": ["native", "t3"]}, "pinned": {"routes": []},
