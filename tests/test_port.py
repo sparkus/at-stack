@@ -426,6 +426,43 @@ class GeneratedPort(unittest.TestCase):
                        "`orchestrator_capabilities`"):
             self.assertIn(phrase, guide)
 
+    def test_t3_snoozed_pr_watch_wake_unsnooze_rule(self):
+        rule = ('call `t3_thread_organize` with `action: "unsnooze"` before replying only if what '
+                "the user is waiting for happened, you changed something, or you need them; "
+                "otherwise leave it snoozed without snoozing it again.")
+        guide = (self.root / "T3.md").read_text()
+        self.assertIn("Never run a competing polling loop. On a PR watch wake for an indefinitely "
+                      "snoozed thread, the wake does not end the snooze: " + rule, guide)
+        for name in ("babysit", "shipping", "autopilot-full", "autonomous-run"):
+            with self.subTest(name=name):
+                self.assertIn("On wake re-read the PR without rearming an active watch. If a wake "
+                              "notes this thread is indefinitely snoozed, " + rule,
+                              self.book[name])
+        for phrase in ("pull_request_merge", "settleThread"):
+            self.assertNotIn(phrase, self.book["babysit"])
+            self.assertNotIn(phrase, port.WAIT)
+
+    def test_t3_queue_skill_interrupt_device_recording_and_handoff_scope(self):
+        guide = (self.root / "T3.md").read_text()
+        for phrase in ("(omitting `targetRunId` steers the active turn directly; pass `list`'s "
+                       "`targetRunId` and `restartForSkillAttemptId` only if explicitly asked to "
+                       "interrupt the active turn for a queued skill).",
+                       "When recording with the bound `agent-device` command, run `record stop "
+                       "<path>` from the output directory (outside the worktree) because "
+                       "`agent-device` drops the `record start` path and writes telemetry JSON to "
+                       "the current working directory.",
+                       "A cross-environment sender note does not imply that sender's machine is "
+                       "linked back",
+                       "to ask the user for higher access on an already-linked machine, call "
+                       "`t3_environment_link` with its `environmentId` and a higher "
+                       "`requestedAccess`.",
+                       "`t3_thread_handoff` moves a thread only to another machine (`projectId` "
+                       "requires that machine's `environmentId`; changing project on this machine "
+                       "uses the thread menu's Move to project… after the turn ends, and side "
+                       "chats/subagents cannot change projects)."):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, guide)
+
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),
                                ("refactoring", "feature, refactoring"), ("hillclimb", "hillclimb"),

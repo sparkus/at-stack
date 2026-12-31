@@ -11,6 +11,10 @@ WAIT = ("the parent handles existing comments, finishes any required push, then 
         "(because `watch_pull_request` links an unlinked PR and `unwatch_pull_request` leaves "
         "it linked). Choose `until: \"checks\"` for handoff or `until: \"merged\"` for "
         "authorized landing. On wake re-read the PR without rearming an active watch. "
+        "If a wake notes this thread is indefinitely snoozed, call `t3_thread_organize` with "
+        "`action: \"unsnooze\"` before replying only if what the user is waiting for happened, "
+        "you changed something, or you need them; otherwise leave it snoozed without snoozing "
+        "it again. "
         "Children report blockers to the parent and never watch. Do not poll or schedule PR "
         "checks. Call `unwatch_pull_request` before handback.")
 HISTORY = ("Use `t3_thread_list` scoped to this project. Check settled threads separately and "
