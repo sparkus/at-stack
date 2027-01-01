@@ -458,10 +458,76 @@ class GeneratedPort(unittest.TestCase):
                        "`requestedAccess`.",
                        "`t3_thread_handoff` moves a thread only to another machine (`projectId` "
                        "requires that machine's `environmentId`; changing project on this machine "
-                       "uses the thread menu's Move to project… after the turn ends, and side "
-                       "chats/subagents cannot change projects)."):
+                       "uses the thread menu's Move to project… after the turn ends—side chats "
+                       "and subagents cannot change projects on their own except a side chat "
+                       "recovering a missing folder via Continue without project, but they follow "
+                       "their parent when it moves unless the child is in its own project, and any "
+                       "still-working child or worktree-isolated subagent blocks the move)."):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, guide)
+        self.assertNotIn("side chats/subagents cannot change projects", guide)
+
+    def assert_bullet(self, start, *phrases):
+        """Check phrases within the one T3.md bullet that owns the rule."""
+        guide = (self.root / "T3.md").read_text()
+        bullets = [line for line in guide.splitlines() if line.startswith("- " + start)]
+        self.assertEqual(len(bullets), 1)
+        for phrase in phrases:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, bullets[0])
+
+    def test_t3_delegate_only_providers_and_model_option_conflicts(self):
+        self.assert_bullet(
+            "Use native agents for supported same-provider work",
+            "when the active provider's T3 instructions allow them; if T3 directs all subagents "
+            "through `delegate_task` (for example, Grok Build / `cursor`), route every subagent "
+            "through `delegate_task` (and pass `native_free: 0` to `dispatch.py`).",
+            "Use `delegate_task` for permitted overflow beyond native slots, another provider, an "
+            "isolated checkout, background work or settings that require it.",
+            "A missing independent check stays outstanding.")
+        self.assert_bullet(
+            "Before the first T3 delegation",
+            "T3 also rejects incompatible model option combinations (such as Cursor variants where "
+            "`fastMode` conflicts with a context window); when delegating, explicit "
+            "`target.options` override conflicting inherited or saved options, whereas explicit "
+            "conflicting pairs fail and must be adjusted rather than retried unchanged.")
+
+    def test_t3_cross_project_children_thread_launch_and_environment_read(self):
+        self.assert_bullet(
+            "Map cloud execution",
+            "A same-project T3 child starts at the parent's committed revision; when delegating to "
+            "another local project via `target.projectId` (without `environmentId`), the child runs "
+            "in that project's folder (or a worktree off its default branch with `isolation: "
+            "\"worktree\"`) using that project's enabled providers and saved options, and stays in "
+            "its own project if the parent moves.",
+            "When asked about the running T3 Code app or machine load, check T3 tools first "
+            "(`t3_environment_read`) before files or web; treat `machine.pressure` values of "
+            "`\"unknown\"` as unmeasured rather than calm and inspect the numeric load fields.",
+            "Do not substitute a top-level thread for a child. When the user explicitly asks for "
+            "top-level threads, `create_threads` only creates them in the current project (use "
+            "`t3_thread_launch` with `projectId` or `environmentId` for another project or machine, "
+            "and pass `workspaceStrategy.baseRef` and `startFromOrigin` explicitly for worktree "
+            "launches rather than assuming remote default when `startFromOrigin` is false).")
+        self.assertNotIn("A T3 child starts at the parent's", (self.root / "T3.md").read_text())
+
+    def test_t3_move_to_project_cascade_and_blockers(self):
+        self.assert_bullet(
+            "Map cloud execution",
+            "changing project on this machine uses the thread menu's Move to project… after the "
+            "turn ends",
+            "except a side chat recovering a missing folder via Continue without project",
+            "they follow their parent when it moves unless the child is in its own project",
+            "any still-working child or worktree-isolated subagent blocks the move")
+
+    def test_t3_refused_thread_send_waits_and_babysit_never_merges(self):
+        self.assert_bullet(
+            "Follow the tool's returned next action",
+            "If T3 later notifies you that a `t3_thread_send` message was refused because the "
+            "target thread has active background or scheduled work, do not immediately retry—wait "
+            "for that work to finish before sending again if it still matters.")
+        for text in (self.book["babysit"], port.WAIT):
+            for phrase in ("pull_request_merge", "settleThread"):
+                self.assertNotIn(phrase, text)
 
     def test_generated_role_commands_are_real(self):
         for name, expected in (("bug-fix", "bug-fix"), ("feature", "feature, refactoring"),

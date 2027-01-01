@@ -155,6 +155,22 @@ class Maintenance(unittest.TestCase):
         self.assertIn("skills/poteto-mode/playbooks/babysit.md", report)
         self.assertNotIn("unmatched lines", report)
 
+    def test_mcp_schema_model_and_thread_workspace_paths_route(self):
+        for tag, skill, paths in (
+                ("agents", "skills/arena/SKILL.md",
+                 ["apps/server/src/mcp/advertisedJsonSchema.ts", "apps/server/src/mcp/McpToolAccess.ts"]),
+                ("models", "skills/setup-pstack/SKILL.md",
+                 ["packages/contracts/src/model.ts", "packages/shared/src/model.ts"]),
+                ("worktrees", "skills/poteto-mode/playbooks/worktree-cleanup.md",
+                 ["apps/server/src/project/ThreadWorkspaceService.ts"])):
+            for changed in (paths, *([path] for path in paths)):
+                with self.subTest(changed=changed):
+                    report = maintenance.impact(changed)
+                    self.assertIn(f"### {tag} ({len(changed)} changed paths)", report)
+                    self.assertEqual(report.count("### "), 1)
+                    self.assertIn(skill, report)
+                    self.assertNotIn("unmatched lines", report)
+
     def test_patch_applies_and_reproduces_exact_tree(self):
         before = json.dumps({"pstack": self.pin}, indent=2) + "\n"
         (self.root / "sources.json").write_text(before)
