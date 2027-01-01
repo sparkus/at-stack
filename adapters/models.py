@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 EFFORT = ("low", "medium", "high", "xhigh")
+EFFORT_KEYS = ("reasoningEffort", "effort", "reasoning_effort", "thought_level")
 BUDGET = {"large": 0, "medium": 1, "small": 2}
 JUDGE = "arena cross-judge pool"
 PANELS = {"arena runners", "interrogate reviewers"}
@@ -120,7 +121,7 @@ def provider_target(pid, item, effort, options):
     allowed = {o["id"]: o["values"] for o in item.get("options") or []}
     notes = []
     if effort:
-        key = next((k for k in ("reasoningEffort", "effort", "thought_level") if k in allowed), None)
+        key = next((k for k in EFFORT_KEYS if k in allowed), None)
         levels = EFFORT[:EFFORT.index(effort) + 1]
         selected = next((v for v in reversed(levels) if v in allowed.get(key, [])), None)
         if not selected:
@@ -131,7 +132,7 @@ def provider_target(pid, item, effort, options):
     for key, value in options.items():
         if type(value) not in (str, bool) or value not in allowed.get(key, []):
             raise Unavailable(f"{model}: unsupported option {key}")
-        if key in ("reasoningEffort", "effort", "thought_level") and value not in EFFORT:
+        if key in EFFORT_KEYS and value not in EFFORT:
             raise ValueError(f"{model}: effort outside pstack's low to xhigh range")
     return {"providerInstanceId": pid, "model": model, "options": options}, notes
 

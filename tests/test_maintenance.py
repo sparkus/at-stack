@@ -119,6 +119,17 @@ class Maintenance(unittest.TestCase):
                 self.assertNotIn("### history", report)
                 self.assertNotIn("unmatched lines", report)
 
+    def test_peer_link_requests_and_links_route_to_agents(self):
+        paths = ["apps/server/src/peer/PeerLinkRequests.ts",
+                 "apps/server/src/peer/PeerLinks.ts"]
+        for changed in (paths, *([path] for path in paths)):
+            with self.subTest(changed=changed):
+                report = maintenance.impact(changed)
+                self.assertIn(f"### agents ({len(changed)} changed paths)", report)
+                self.assertIn("skills/arena/SKILL.md", report)
+                self.assertNotIn("### history", report)
+                self.assertNotIn("unmatched lines", report)
+
     def test_merge_request_and_merged_list_page_route_to_pr(self):
         paths = ["apps/server/src/sourceControl/mergedListPage.ts",
                  "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.ts"]
@@ -127,6 +138,38 @@ class Maintenance(unittest.TestCase):
             self.assertIn(f"### pr ({len(changed)} changed paths)", report)
             self.assertIn("skills/poteto-mode/playbooks/babysit.md", report)
             self.assertIn("skills/poteto-mode/playbooks/worktree-cleanup.md", report)
+
+    def test_attachment_toolkit_remote_question_and_runtime_instructions_routing(self):
+        paths = ["apps/server/src/mcp/toolkits/attachment/tools.ts",
+                 "apps/server/src/peer/remoteQuestion.ts"]
+        for changed in (paths, *([path] for path in paths)):
+            with self.subTest(changed=changed):
+                report = maintenance.impact(changed)
+                self.assertIn(f"### agents ({len(changed)} changed paths)", report)
+                self.assertIn("skills/arena/SKILL.md", report)
+                self.assertNotIn("### history", report)
+                self.assertNotIn("unmatched lines", report)
+        report = maintenance.impact(["packages/provider-core/src/server/runtimeInstructions.ts"])
+        for tag in ("pr", "models"):
+            self.assertIn(f"### {tag} (1 changed paths)", report)
+        self.assertIn("skills/poteto-mode/playbooks/babysit.md", report)
+        self.assertNotIn("unmatched lines", report)
+
+    def test_mcp_schema_model_and_thread_workspace_paths_route(self):
+        for tag, skill, paths in (
+                ("agents", "skills/arena/SKILL.md",
+                 ["apps/server/src/mcp/advertisedJsonSchema.ts", "apps/server/src/mcp/McpToolAccess.ts"]),
+                ("models", "skills/setup-pstack/SKILL.md",
+                 ["packages/contracts/src/model.ts", "packages/shared/src/model.ts"]),
+                ("worktrees", "skills/poteto-mode/playbooks/worktree-cleanup.md",
+                 ["apps/server/src/project/ThreadWorkspaceService.ts"])):
+            for changed in (paths, *([path] for path in paths)):
+                with self.subTest(changed=changed):
+                    report = maintenance.impact(changed)
+                    self.assertIn(f"### {tag} ({len(changed)} changed paths)", report)
+                    self.assertEqual(report.count("### "), 1)
+                    self.assertIn(skill, report)
+                    self.assertNotIn("unmatched lines", report)
 
     def test_patch_applies_and_reproduces_exact_tree(self):
         before = json.dumps({"pstack": self.pin}, indent=2) + "\n"

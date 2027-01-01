@@ -202,6 +202,29 @@ class Routing(unittest.TestCase):
         self.catalog["inheritedModel"] = None
         self.assertIn(models.JUDGE, models.plan(self.catalog, {})["blocked"])
 
+    def test_cursor_reasoning_effort_follows_budget_and_stays_in_range(self):
+        cursor = provider("cursor", models.OPUS, "reasoning_effort")
+        cursor["models"].append({"id": "grok-4.7", "options": [{"id": "reasoning_effort"}]})
+        for item in cursor["models"]:
+            item["options"] = [{"id": "reasoning_effort",
+                                "values": ["low", "medium", "high", "xhigh", "max"]}]
+        self.catalog["providers"] = [cursor]
+        for budget, effort in (("large", "xhigh"), ("medium", "high"), ("small", "medium")):
+            for custom, model in (({}, models.OPUS), ({"bug-fix": ["grok-4.7-xhigh"]}, "grok-4.7")):
+                with self.subTest(budget=budget, model=model):
+                    route = models.resolve(self.catalog, {"budget": budget, "roles": custom}, "bug-fix")
+                    self.assertEqual(route["targets"], [{
+                        "providerInstanceId": "cursor", "model": model,
+                        "options": {"reasoning_effort": effort}}])
+                    self.assertEqual(route["notes"], [])
+        target = {"providerInstanceId": "cursor", "model": models.OPUS,
+                  "options": {"reasoning_effort": "high"}}
+        config = {"roles": {"bug-fix": [target]}}
+        self.assertEqual(models.resolve(self.catalog, config, "bug-fix")["targets"], [target])
+        target["options"]["reasoning_effort"] = "max"
+        with self.assertRaisesRegex(ValueError, "outside pstack's low to xhigh range"):
+            models.resolve(self.catalog, config, "bug-fix")
+
     def test_ambiguous_and_inherited(self):
         self.catalog["providers"].append(provider("d", "claude-opus-5-6", "effort"))
         with self.assertRaisesRegex(ValueError, "ambiguous"):
